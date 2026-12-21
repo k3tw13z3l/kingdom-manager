@@ -120,6 +120,10 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
       // ID of the linked knw-army.warfare Actor (if this unit was created by dropping one)
       warfareActorId:   new fields.StringField({ initial: "", nullable: true }),
       mercenary:        new fields.BooleanField({ initial: false }),
+      // Warfare unit metadata — stored at drop time, used to recompute stats when experience/mercenary changes
+      tier:             new fields.NumberField({ initial: 1, integer: true, min: 1 }),
+      experience:       new fields.StringField({ initial: "regular" }),
+      raceMatch:        new fields.BooleanField({ initial: false }),
     };
   }
 

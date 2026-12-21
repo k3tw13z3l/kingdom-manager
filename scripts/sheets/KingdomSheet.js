@@ -777,6 +777,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         unitType:      "army",
         warfareActorId: actor.id,
         mercenary,
+        tier,
+        experience:    sys.experience ?? "regular",
+        raceMatch,
         provinceId,
         location:    province?.name ?? "",
         stats: {

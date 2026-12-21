@@ -37,6 +37,21 @@
       {{/each}}
     </select>
   </div>
+  {{#if isArmyUnit}}
+  <div class="km-form-row">
+    <label>Experience</label>
+    <select name="system.experience">
+      {{#each experienceOptions}}
+      <option value="{{value}}" {{#if (eq value ../system.experience)}}selected{{/if}}>{{label}}</option>
+      {{/each}}
+    </select>
+  </div>
+  <div class="km-form-row">
+    <label><i class="fas fa-coins" aria-hidden="true"></i> Mercenary</label>
+    <input type="checkbox" name="system.mercenary" {{#if system.mercenary}}checked{{/if}} />
+    <span class="km-stat-hint">+1 Social upkeep</span>
+  </div>
+  {{/if}}
   {{/if}}
 
   {{#unless isProvince}}

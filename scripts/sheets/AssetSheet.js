@@ -38,6 +38,25 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       }
     }
 
+    // Recompute wealth and social when experience or mercenary change on army units
+    if (data.system !== undefined && this.item.system.assetType === "unit" && this.item.system.tier) {
+      const changingExp  = data.system.experience !== undefined;
+      const changingMerc = data.system.mercenary  !== undefined;
+      if (changingExp || changingMerc) {
+        const sys        = this.item.system;
+        const tier       = sys.tier ?? 1;
+        const experience = data.system.experience ?? sys.experience ?? "regular";
+        const mercenary  = data.system.mercenary  ?? sys.mercenary  ?? false;
+        const raceMatch  = sys.raceMatch ?? false;
+        const EXP_WEALTH = { levy: 0, regular: 0, veteran: 1, elite: 2, superElite: 3 };
+        const baseSocial = raceMatch ? 0 : 2;
+        const socialCost = baseSocial + (mercenary ? 1 : 0);
+        data.system.stats = data.system.stats ?? {};
+        data.system.stats.wealth = tier + (EXP_WEALTH[experience] ?? 0);
+        data.system.stats.social = socialCost > 0 ? socialCost : null;
+      }
+    }
+
     await this.document.update(data);
   }
 
@@ -157,6 +176,7 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const isUnit      = sys.assetType === "unit";
     const isObstacle  = sys.assetType === "obstacle";
     const isAsset     = sys.assetType === "asset";
+    const isArmyUnit  = isUnit && sys.unitType === "army";
     const canUpgrade  = isAsset || (isUnit && sys.unitType !== "army");
 
     const terrainOptions = Object.entries(TERRAIN_TYPES).map(([key, t]) => ({
@@ -222,11 +242,20 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         .map(i => ({ value: i.id, label: `${i.name} (${i.system.assetType})` }));
     }
 
+    const experienceOptions = [
+      { value: "levy",       label: "Levy" },
+      { value: "regular",    label: "Regular" },
+      { value: "veteran",    label: "Veteran (+1 Wealth)" },
+      { value: "elite",      label: "Elite (+2 Wealth)" },
+      { value: "superElite", label: "Super-Elite (+3 Wealth)" },
+    ];
+
     return {
       ...ctx,
       item:               this.item,
       system:             sys,
-      isProvince, isUnit, isObstacle, isAsset, canUpgrade,
+      isProvince, isUnit, isObstacle, isAsset, isArmyUnit, canUpgrade,
+      experienceOptions,
       terrainOptions,
       assetTypeOptions,
       obstacleStatOptions,
