@@ -119,6 +119,7 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
       garrisonAssetId:  new fields.StringField({ initial: "", nullable: true }),
       // ID of the linked knw-army.warfare Actor (if this unit was created by dropping one)
       warfareActorId:   new fields.StringField({ initial: "", nullable: true }),
+      mercenary:        new fields.BooleanField({ initial: false }),
     };
   }
 

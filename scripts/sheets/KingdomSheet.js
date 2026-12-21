@@ -746,6 +746,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const sys      = actor.system;
     const tier     = sys.tier ?? 1;
     const ancestry = (sys.ancestry ?? "human").toLowerCase();
+    const mercenary = sys.mercenary ?? false;
+    const EXP_WEALTH = { levy: 0, regular: 0, veteran: 1, elite: 2, superElite: 3 };
+    const expWealthBonus = EXP_WEALTH[sys.experience] ?? 0;
 
     // Check whether any ruler's race matches the unit's ancestry (case-insensitive substring)
     const rulers    = this.document.system.rulers ?? [];
@@ -762,6 +765,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const socialDC   = 9 + Math.ceil(tier / 2) + (raceMatch ? 0 : 2);
 
     // Default upkeep (stored in stats for units — see computeState)
+    const baseSocial  = raceMatch ? 0 : 2;
+    const socialCost  = baseSocial + (mercenary ? 1 : 0);
     const province = this.document.items.get(provinceId);
     const itemData = {
       name: actor.name,
@@ -771,12 +776,13 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         assetType:     "unit",
         unitType:      "army",
         warfareActorId: actor.id,
+        mercenary,
         provinceId,
         location:    province?.name ?? "",
         stats: {
           military: Math.ceil(tier / 2),
-          wealth:   tier,
-          social:   raceMatch ? null : 2,
+          wealth:   tier + expWealthBonus,
+          social:   socialCost > 0 ? socialCost : null,
           magic:    null,
         },
         upkeep:      { military: 0, wealth: 0, social: 0, magic: 0 },
@@ -1458,6 +1464,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
         featureBonus:      i.system.unitFeatureBonus ?? 0,
         journalId:         i.system.journalId ?? "",
         warfareActorId:    i.system.warfareActorId ?? "",
+        mercenary:         i.system.mercenary ?? false,
         upgrade,
         potentialUpgrade,
         hasNotes:          !!(i.system.description || potentialUpgrade),
@@ -1501,6 +1508,7 @@ function buildUnitData(items, state, garrisonedUnitIds = new Set(), blockedIds, 
       featureStat:    unit.system.unitFeatureStat ?? "",
       featureBonus:   unit.system.unitFeatureBonus ?? 0,
       warfareActorId: unit.system.warfareActorId ?? "",
+      mercenary:      unit.system.mercenary ?? false,
     };
   });
 }
