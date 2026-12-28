@@ -874,31 +874,53 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async _km_importLog(event, target) {
+    // Read the file inside the dialog callback, while the input is still alive
     const result = await DialogV2.prompt({
       window:  { title: "Import Turn Log" },
       content: `<p>Choose a JSON export or a plain text file (one entry per line).</p>
-        <div class="form-group"><input type="file" name="file" accept=".json,.txt,.log,application/json,text/plain" /></div>
+        <div class="form-group"><input type="file" name="logfile" /></div>
         <div class="form-group"><label><input type="checkbox" name="replace" /> Replace existing log (otherwise append)</label></div>`,
-      ok: { label: "Import", callback: (e, btn) => ({ file: btn.form.elements.file.files[0], replace: btn.form.elements.replace.checked }) },
+      ok: {
+        label: "Import",
+        callback: async (e, btn) => {
+          const f = btn.form.elements.logfile.files?.[0];
+          return { text: f ? await f.text() : null, replace: btn.form.elements.replace.checked };
+        }
+      },
       rejectClose: false
     });
-    if (!result?.file) return;
+    if (result?.text == null) return;
     let entries;
     try {
-      const text = await result.file.text();
-      try {
-        const parsed = JSON.parse(text);
-        entries = Array.isArray(parsed) ? parsed : parsed.log;
-      } catch { entries = text.split(/\r?\n/); }
-      if (!Array.isArray(entries)) throw new Error("no log array");
-      entries = entries.map(e => String(e).trim()).filter(Boolean);
+      const text = result.text.replace(/^\uFEFF/, "").trim();
+      let parsed;
+      try { parsed = JSON.parse(text); }
+      catch (parseErr) {
+        console.warn("Kingdom Manager | log file is not valid JSON, falling back", parseErr);
+        parsed = null;
+      }
+      if (parsed === null && /^[\[{]/.test(text)) {
+        // Damaged/hand-edited JSON: salvage every quoted string that looks like a log entry
+        entries = [...text.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+          .map(m => { try { return JSON.parse(`"${m[1]}"`); } catch { return null; } })
+          .filter(v => typeof v === "string" && /^\[T\d+/.test(v));
+      }
+      else if (parsed === null) entries = text.split(/\r?\n/);
+      else if (Array.isArray(parsed)) entries = parsed;
+      else if (Array.isArray(parsed?.log)) entries = parsed.log;
+      else if (Array.isArray(parsed?.system?.turn?.log)) entries = parsed.system.turn.log;
+      else if (Array.isArray(parsed?.turn?.log)) entries = parsed.turn.log;
+      else throw new Error("JSON has no \"log\" array");
+      entries = entries.map(e => typeof e === "string" ? e : (e?.text ?? JSON.stringify(e))).map(e => e.trim()).filter(Boolean);
+      if (!entries.length) throw new Error("no entries found");
+      const log = result.replace ? [] : foundry.utils.deepClone(this.document.system.turn.log ?? []);
+      log.push(...entries);
+      await this.document.update({ "system.turn.log": log });
+      ui.notifications.info(`Imported ${entries.length} log entries.`);
     } catch (err) {
-      return ui.notifications.error("Could not read turn log file.");
+      console.error("Kingdom Manager | log import failed", err);
+      ui.notifications.error(`Turn log import failed: ${err.message}`);
     }
-    const log = result.replace ? [] : foundry.utils.deepClone(this.document.system.turn.log ?? []);
-    log.push(...entries);
-    await this.document.update({ "system.turn.log": log });
-    ui.notifications.info(`Imported ${entries.length} log entries.`);
   }
 
   static async _km_removeLogEntry(event, target) {
