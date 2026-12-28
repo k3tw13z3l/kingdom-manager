@@ -1,6 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -25,6 +26,12 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       refreshRuler:     KingdomSheet._km_refreshRuler,
       addLogEntry:      KingdomSheet._km_addLogEntry,
       removeLogEntry:   KingdomSheet._km_removeLogEntry,
+      addIntrigueOp:    KingdomSheet._km_addIntrigueOp,
+      setIntrigueOutcome: KingdomSheet._km_setIntrigueOutcome,
+      removeIntrigueOp: KingdomSheet._km_removeIntrigueOp,
+      addRelation:      KingdomSheet._km_addRelation,
+      shiftRelation:    KingdomSheet._km_shiftRelation,
+      removeRelation:   KingdomSheet._km_removeRelation,
       exportLog:        KingdomSheet._km_exportLog,
       importLog:        KingdomSheet._km_importLog,
       editItem:         KingdomSheet._km_editItem,
@@ -653,6 +660,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       atrocityPenalty: sys.atrocity > 0 ? 2 + Math.floor(sys.atrocity / 4) : 0,
       canRoll, isGM,
       showMoveCost: game.settings.get("kingdom-manager", "showMoveCost"),
+      intrigue: this._prepareIntrigue(sys, state),
       turnLog: [...(sys.turn?.log ?? [])].reverse().slice(0, LOG_PAGE_SIZE)
         .map((entry, i, arr) => ({ entry, index: (sys.turn.log.length - 1 - i) })),
       domainTurnCount,
@@ -890,6 +898,164 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const log = foundry.utils.deepClone(this.document.system.turn.log ?? []);
     log.push(`${turnTag(this.document)} ${text}`);
     await this.document.update({ "system.turn.log": log });
+  }
+
+  // ── Intrigue ───────────────────────────────────────────────────────────────
+
+  _prepareIntrigue(sys, state) {
+    const intr = sys.intrigue ?? { ops: [], relations: [] };
+    const ops = [...(intr.ops ?? [])].reverse().map(op => {
+      const a = intrigueAction(op.action);
+      const cat = INTRIGUE_CATEGORIES[a?.cat] ?? { label: "?", icon: "fas fa-question" };
+      return {
+        id: op.id, label: a?.label ?? op.action, hint: a?.hint, effect: a?.effect,
+        catIcon: cat.icon, catLabel: cat.label, target: op.target, agent: op.agent,
+        dc: op.dc, turn: op.turn, relation: op.relation, outcome: op.outcome,
+        outcomeLabel: INTRIGUE_OUTCOMES[op.outcome]?.label ?? "",
+        outcomes: Object.entries(INTRIGUE_OUTCOMES).map(([key, o]) => ({ key, ...o, active: op.outcome === key })),
+      };
+    });
+    const relations = (intr.relations ?? []).map(r => ({
+      id: r.id, name: r.name, level: r.level, levelLabel: RELATION_LEVELS[r.level] ?? "?",
+      canDown: r.level > 0, canUp: r.level < RELATION_LEVELS.length - 1,
+      levelClass: `km-rel-${r.level}`,
+    }));
+    return { ops, relations, hasOps: ops.length > 0, hasRelations: relations.length > 0 };
+  }
+
+  _intrigueAgents() {
+    return this.document.items
+      .filter(i => i.system.assetType === "unit" && ["spy", "merchant", "diplomat"].includes(i.system.unitType))
+      .map(i => `${i.name}${i.system.unitType ? ` (${i.system.unitType})` : ""}`);
+  }
+
+  static async _km_addIntrigueOp(event, target) {
+    const sys = this.document.system;
+    const esc = foundry.utils.escapeHTML ?? (t => t);
+    const relations = sys.intrigue?.relations ?? [];
+    const groups = Object.entries(INTRIGUE_CATEGORIES).map(([cat, c]) =>
+      `<optgroup label="${c.label}">${INTRIGUE_ACTIONS.filter(a => a.cat === cat)
+        .map(a => `<option value="${a.key}">${esc(a.label)}</option>`).join("")}</optgroup>`).join("");
+    const agents = this._intrigueAgents();
+    const content = `
+      <div class="form-group"><label>Operation</label><select name="action">${groups}</select></div>
+      <p class="hint" id="km-int-hint" style="margin:2px 0 8px;font-size:11px;"></p>
+      <div class="form-group"><label>Target (domain / province / unit / NPC)</label><input type="text" name="target" /></div>
+      <div class="form-group"><label>Agent</label>
+        <input type="text" name="agent" list="km-int-agents" placeholder="Spy, merchant or diplomat unit" />
+        <datalist id="km-int-agents">${agents.map(a => `<option value="${esc(a)}">`).join("")}</datalist></div>
+      <div class="form-group"><label>Opposing domain / province DC</label><input type="number" name="dcBase" value="" /></div>
+      <div class="form-group"><label>Modifier (enemy assets)</label><input type="number" name="dcMod" value="0" /></div>
+      <p class="hint" style="margin:2px 0 8px;font-size:11px;">Final DC: <strong id="km-int-dc-total">—</strong></p>
+      <div class="form-group"><label>Relation (Influence only)</label>
+        <select name="relation"><option value="">—</option>${relations.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select></div>`;
+    const result = await DialogV2.prompt({
+      window: { title: "Add Intrigue Operation" },
+      content,
+      render: (ev, dialog) => {
+        const el = dialog.element ?? ev.target?.element;
+        const sel = el.querySelector("select[name=action]");
+        const hint = el.querySelector("#km-int-hint");
+        const update = () => {
+          const a = intrigueAction(sel.value);
+          hint.textContent = a ? `${a.hint} (of the target). Agent: spy, merchant or diplomat. ${a.effect}` : "";
+        };
+        sel.addEventListener("change", update); update();
+        const base = el.querySelector("input[name=dcBase]"), mod = el.querySelector("input[name=dcMod]");
+        const tot  = el.querySelector("#km-int-dc-total");
+        const calc = () => { tot.textContent = base.value === "" ? "—" : Number(base.value) + Number(mod.value || 0); };
+        base.addEventListener("input", calc); mod.addEventListener("input", calc);
+      },
+      ok: { label: "Add", callback: (e, btn) => {
+        const f = btn.form.elements;
+        return { action: f.action.value, target: f.target.value.trim(), agent: f.agent.value.trim(),
+                 dc: f.dcBase.value === "" ? null : Number(f.dcBase.value) + Number(f.dcMod.value || 0), relation: f.relation.value };
+      } },
+      rejectClose: false
+    });
+    if (!result) return;
+    const ops = foundry.utils.deepClone(sys.intrigue?.ops ?? []);
+    ops.push({ id: foundry.utils.randomID(), ...result, outcome: "", turn: sys.turn.label || `T${sys.turn.number}` });
+    await this._updateActor({ "system.intrigue.ops": ops });
+  }
+
+  static async _km_setIntrigueOutcome(event, target) {
+    const sys  = this.document.system;
+    const ops  = foundry.utils.deepClone(sys.intrigue?.ops ?? []);
+    const op   = ops.find(o => o.id === target.dataset.opId);
+    if (!op) return;
+    const outcome = target.dataset.outcome;
+    const first   = !op.outcome;           // effects apply only the first time an outcome is set
+    op.outcome = op.outcome === outcome ? "" : outcome;
+    const updates = { "system.intrigue.ops": ops };
+    const a = intrigueAction(op.action);
+    const o = INTRIGUE_OUTCOMES[outcome];
+    const notes = [];
+
+    if (first && op.outcome) {
+      if (op.action === "influence" && op.relation) {
+        const rels = foundry.utils.deepClone(sys.intrigue?.relations ?? []);
+        const rel  = rels.find(r => r.id === op.relation);
+        const shift = { critSuccess: 2, success: 1, failure: 0, critFailure: -1 }[outcome];
+        if (rel && shift) {
+          const before = rel.level;
+          rel.level = Math.min(RELATION_LEVELS.length - 1, Math.max(0, rel.level + shift));
+          updates["system.intrigue.relations"] = rels;
+          notes.push(`${rel.name}: ${RELATION_LEVELS[before]} → ${RELATION_LEVELS[rel.level]}`);
+        }
+      }
+      if (op.action === "trade-deal") {
+        let gain = 0;
+        if (outcome === "critSuccess") gain = (await new Roll("1d4+1").evaluate()).total;
+        else if (outcome === "success") gain = 2;
+        else if (outcome === "critFailure") gain = -(await new Roll("1d4").evaluate()).total;
+        if (gain) {
+          updates["system.treasury"] = Math.max(0, (sys.treasury ?? 0) + gain);
+          notes.push(`${gain > 0 ? "+" : ""}${gain} treasury`);
+        }
+      }
+    }
+
+    if (op.outcome) {
+      const pf = outcome === "success" || outcome === "critSuccess" ? "passed" : "failed";
+      const log = foundry.utils.deepClone(sys.turn.log ?? []);
+      log.push(`${turnTag(this.document)} Intrigue — ${a?.label ?? op.action}${op.target ? `: ${op.target}` : ""}${op.agent ? ` (${op.agent})` : ""} — ${o.label} (${pf})${notes.length ? ` · ${notes.join(", ")}` : ""}`);
+      updates["system.turn.log"] = log;
+    }
+    await this._updateActor(updates);
+  }
+
+  static async _km_removeIntrigueOp(event, target) {
+    const ops = (this.document.system.intrigue?.ops ?? []).filter(o => o.id !== target.dataset.opId);
+    await this._updateActor({ "system.intrigue.ops": foundry.utils.deepClone(ops) });
+  }
+
+  static async _km_addRelation(event, target) {
+    const opts = RELATION_LEVELS.map((l, i) => `<option value="${i}" ${i === 2 ? "selected" : ""}>${l}</option>`).join("");
+    const result = await DialogV2.prompt({
+      window: { title: "Add Relation" },
+      content: `<div class="form-group"><label>Domain / NPC</label><input type="text" name="name" /></div>
+                <div class="form-group"><label>Attitude</label><select name="level">${opts}</select></div>`,
+      ok: { label: "Add", callback: (e, btn) => ({ name: btn.form.elements.name.value.trim(), level: Number(btn.form.elements.level.value) }) },
+      rejectClose: false
+    });
+    if (!result?.name) return;
+    const rels = foundry.utils.deepClone(this.document.system.intrigue?.relations ?? []);
+    rels.push({ id: foundry.utils.randomID(), ...result });
+    await this._updateActor({ "system.intrigue.relations": rels });
+  }
+
+  static async _km_shiftRelation(event, target) {
+    const rels = foundry.utils.deepClone(this.document.system.intrigue?.relations ?? []);
+    const rel  = rels.find(r => r.id === target.dataset.relId);
+    if (!rel) return;
+    rel.level = Math.min(RELATION_LEVELS.length - 1, Math.max(0, rel.level + Number(target.dataset.dir)));
+    await this._updateActor({ "system.intrigue.relations": rels });
+  }
+
+  static async _km_removeRelation(event, target) {
+    const rels = (this.document.system.intrigue?.relations ?? []).filter(r => r.id !== target.dataset.relId);
+    await this._updateActor({ "system.intrigue.relations": foundry.utils.deepClone(rels) });
   }
 
   static async _km_exportLog(event, target) {

@@ -455,6 +455,54 @@
         <div class="km-drop-zone"><i class="fas fa-grip-vertical" aria-hidden="true"></i> Drop unit items here</div>
       </section>
 
+      {{! ── Intrigue ── }}
+      <section class="km-card km-intrigue">
+        <div class="km-card-header">
+          <div class="km-card-label"><i class="fas fa-user-secret" aria-hidden="true"></i> Intrigue</div>
+          {{#if canRoll}}<span>
+            <button type="button" data-action="addRelation" class="km-btn-xs" title="Add relation"><i class="fas fa-handshake" aria-hidden="true"></i> Relation</button>
+            <button type="button" data-action="addIntrigueOp" class="km-btn-xs" title="Add operation"><i class="fas fa-plus" aria-hidden="true"></i> Operation</button>
+          </span>{{/if}}
+        </div>
+
+        {{#if intrigue.hasRelations}}
+        <div class="km-int-relations">
+          {{#each intrigue.relations}}
+          <div class="km-int-rel">
+            <span class="km-int-rel-name">{{name}}</span>
+            {{#if ../canRoll}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="-1" class="km-btn-icon" {{#unless canDown}}disabled{{/unless}}><i class="fas fa-chevron-left" aria-hidden="true"></i></button>{{/if}}
+            <span class="km-int-rel-level {{levelClass}}">{{levelLabel}}</span>
+            {{#if ../canRoll}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="1" class="km-btn-icon" {{#unless canUp}}disabled{{/unless}}><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" data-action="removeRelation" data-rel-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+
+        {{#if intrigue.hasOps}}
+        <div class="km-int-ops">
+          {{#each intrigue.ops}}
+          <div class="km-int-op">
+            <div class="km-int-op-head">
+              <i class="{{catIcon}}" title="{{catLabel}}" aria-hidden="true"></i>
+              <span class="km-int-op-title">{{label}}</span>
+              {{#if dc}}<span class="km-int-dc">DC {{dc}}</span>{{/if}}
+              <span class="km-int-turn">{{turn}}</span>
+              {{#if ../canRoll}}<button type="button" data-action="removeIntrigueOp" data-op-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}
+            </div>
+            <div class="km-int-op-meta">{{#if target}}{{target}}{{/if}}{{#if agent}} · Agent: {{agent}}{{/if}}</div>
+            <div class="km-int-outcomes">
+              {{#each outcomes}}
+              <button type="button" data-action="setIntrigueOutcome" data-op-id="{{../id}}" data-outcome="{{key}}"
+                      class="km-int-outcome {{cls}} {{#if active}}km-int-active{{/if}}" title="{{label}}" {{#unless ../../canRoll}}disabled{{/unless}}>{{label}}</button>
+              {{/each}}
+            </div>
+          </div>
+          {{/each}}
+        </div>
+        {{else}}<p class="km-empty">No operations yet.</p>{{/if}}
+      </section>
+
     </div>
 
     <div class="km-col-side">

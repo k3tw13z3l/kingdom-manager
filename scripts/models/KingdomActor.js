@@ -32,6 +32,25 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
         domainTurn2Used: new fields.BooleanField({ initial: false }),
       }),
 
+      // Intrigue tracker: operations (espionage / sabotage / diplomacy) and diplomatic relations
+      intrigue: new fields.SchemaField({
+        ops: new fields.ArrayField(new fields.SchemaField({
+          id:       new fields.StringField({ initial: () => foundry.utils.randomID() }),
+          action:   new fields.StringField({ initial: "" }),
+          target:   new fields.StringField({ initial: "" }),
+          agent:    new fields.StringField({ initial: "" }),
+          dc:       new fields.NumberField({ initial: null, nullable: true, integer: true }),
+          outcome:  new fields.StringField({ initial: "" }),
+          relation: new fields.StringField({ initial: "" }),
+          turn:     new fields.StringField({ initial: "" }),
+        })),
+        relations: new fields.ArrayField(new fields.SchemaField({
+          id:    new fields.StringField({ initial: () => foundry.utils.randomID() }),
+          name:  new fields.StringField({ initial: "" }),
+          level: new fields.NumberField({ initial: 2, integer: true, min: 0, max: 4 }),
+        })),
+      }),
+
       // Rulers: { id, name, class, profBonus, personalTurnUsed }
       rulers: new fields.ArrayField(new fields.SchemaField({
         id:               new fields.StringField({ initial: () => foundry.utils.randomID() }),
