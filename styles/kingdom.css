@@ -734,7 +734,7 @@
 /* ── Treasury & Atrocity ──────────────────────────────────────────────────── */
 .km-treasury-atrocity {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-top: 8px;
   grid-column: 1 / -1;  /* span all 4 rating columns */
@@ -745,6 +745,9 @@
   border-radius: var(--km-radius);
   padding: 8px 12px;
 }
+.km-ta-heraldry .km-heraldry-wrap { flex-direction: row; gap: 10px; background: transparent !important; border: none !important; }
+.km-ta-heraldry .km-heraldry-img  { width: 64px; height: 64px; flex: 0 0 auto; }
+.km-ta-heraldry .km-heraldry-info { flex: 1 1 auto; min-width: 0; }
 .km-ta-atrocity-active {
   border-color: #c0392b;
   background: #fff8f7;
