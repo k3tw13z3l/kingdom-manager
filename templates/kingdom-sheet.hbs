@@ -472,20 +472,24 @@
           </span>
         </div>
         {{#if turnLog}}
+        <div class="km-log-scroll">
         <div class="km-log-entries">
           {{#each turnLog}}
           <div class="km-log-row">
-            {{#with (parseTurnTag this)}}
-            <span class="km-log-turn">{{tag}}</span>
-            <span class="km-log-text {{resultClass}}">{{text}}</span>
+            {{#with (parseTurnTag this.entry)}}
+            <div class="km-log-head">
+              <span class="km-log-turn">{{tag}}</span>
+              <button type="button" data-action="removeLogEntry"
+                      data-log-index="{{../index}}"
+                      class="km-btn-icon km-log-remove">
+                <i class="fas fa-times" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="km-log-text {{resultClass}}">{{text}}</div>
             {{/with}}
-            <button type="button" data-action="removeLogEntry"
-                    data-log-index="{{reverseIndex @index ../turnLog.length}}"
-                    class="km-btn-icon km-log-remove">
-              <i class="fas fa-times" aria-hidden="true"></i>
-            </button>
           </div>
           {{/each}}
+        </div>
         </div>
         {{else}}<p class="km-empty">No entries yet.</p>{{/if}}
       </section>

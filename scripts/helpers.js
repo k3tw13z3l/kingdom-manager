@@ -76,18 +76,7 @@ export function registerHelpers() {
     return checks.every(c => c.passed);
   });
 
-  // Parse a log entry like "[T4|Flamerule 1492] text" (or legacy "[T4] text") into { tag, text, resultClass }
-  Handlebars.registerHelper("parseTurnTag", (entry) => {
-    const match = entry.match(/^\[T(\d+)(?:\|([^\]]*))?\]\s*(.*)/);
-    if (match) {
-      const text = match[3];
-      let resultClass = "";
-      if (/passed/i.test(text)) resultClass = "km-log-pass";
-      if (/failed/i.test(text)) resultClass = "km-log-fail";
-      return { tag: match[2] || `T${match[1]}`, text, resultClass };
-    }
-    return { tag: "—", text: entry, resultClass: "" };
-  });
+  Handlebars.registerHelper("parseTurnTag", (entry) => parseLogEntry(entry));
 
   // Reverse index helper for log (log is reversed for display, so index needs inverting)
   Handlebars.registerHelper("reverseIndex", (idx, len) => len - 1 - idx);
@@ -206,4 +195,19 @@ export function currentCalendarLabel() {
 export function turnTag(kingdom) {
   const t = kingdom.system.turn;
   return `[T${t.number}${t.label ? `|${t.label}` : ""}]`;
+}
+
+export const LOG_PAGE_SIZE = 30;
+
+/** Parse a log entry like "[T4|Flamerule 1492] text" (or legacy "[T4] text") into { tag, text, resultClass } */
+export function parseLogEntry(entry) {
+  const match = entry.match(/^\[T(\d+)(?:\|([^\]]*))?\]\s*(.*)/);
+  if (match) {
+    const text = match[3];
+    let resultClass = "";
+    if (/passed/i.test(text)) resultClass = "km-log-pass";
+    if (/failed/i.test(text)) resultClass = "km-log-fail";
+    return { tag: match[2] || `T${match[1]}`, text, resultClass };
+  }
+  return { tag: "—", text: entry, resultClass: "" };
 }

@@ -502,17 +502,22 @@
 .km-ruler-done .km-rc-checkbox { color: #0F6E56; font-weight: 500; }
 
 /* ── Log ──────────────────────────────────────────────────────────────────── */
-.km-log-entries { display: flex; flex-direction: column; }
-.km-log-row {
-  display: flex; align-items: flex-start; gap: 7px;
-  padding: 5px 0; border-bottom: var(--km-border); font-size: 12px;
+/* Log card stretches to the height of the left column; entries scroll inside it */
+.km-col-side { align-self: stretch; }
+.km-col-side .km-log { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 220px; }
+.km-log-scroll { flex: 1 1 auto; min-height: 0; position: relative; }
+.km-log-entries {
+  position: absolute; inset: 0; overflow-y: auto;
+  display: flex; flex-direction: column; padding-right: 4px;
 }
+.km-log-row { padding: 6px 0; border-bottom: var(--km-border); font-size: 12px; }
 .km-log-row:last-child { border-bottom: none; }
+.km-log-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
 .km-log-turn {
-  font-size: 10px; background: #f0ede8; border-radius: var(--km-radius);
-  padding: 1px 6px; color: var(--km-text-muted); white-space: nowrap; flex-shrink: 0; margin-top: 2px;
+  font-size: 11px; font-weight: 600; background: #f0ede8; border-radius: var(--km-radius);
+  padding: 1px 8px; color: var(--km-text-secondary); white-space: nowrap;
 }
-.km-log-text   { flex: 1; color: var(--km-text-secondary); line-height: 1.4; }
+.km-log-text   { color: var(--km-text-secondary); line-height: 1.4; }
 .km-log-pass   { color: #1D7A56; font-weight: 600; }
 .km-log-fail   { color: #c0392b; font-weight: 600; }
 .km-log-remove { opacity: 0; transition: opacity 0.1s; }

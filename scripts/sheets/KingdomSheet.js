@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
-import { currentCalendarLabel, turnTag } from "../helpers.js";
+import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -63,6 +63,31 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         this.element.parentElement.style.background = dark ? "#1e1e22" : "";
       }
     } catch(e) {}
+
+    // Progressive loading of older turn-log entries on scroll
+    const logBox = this.element.querySelector(".km-log-entries");
+    if (logBox) {
+      const esc = foundry.utils.escapeHTML ?? (t => t);
+      logBox.addEventListener("scroll", () => {
+        if (logBox.scrollTop + logBox.clientHeight < logBox.scrollHeight - 80) return;
+        const log   = this.document.system.turn.log ?? [];
+        const shown = logBox.querySelectorAll(".km-log-row").length;
+        if (shown >= log.length) return;
+        const frag = document.createDocumentFragment();
+        for (let i = shown; i < Math.min(shown + LOG_PAGE_SIZE, log.length); i++) {
+          const idx = log.length - 1 - i;
+          const { tag, text, resultClass } = parseLogEntry(log[idx]);
+          const row = document.createElement("div");
+          row.className = "km-log-row";
+          row.innerHTML = `<div class="km-log-head"><span class="km-log-turn">${esc(tag)}</span>
+            <button type="button" data-action="removeLogEntry" data-log-index="${idx}" class="km-btn-icon km-log-remove">
+            <i class="fas fa-times" aria-hidden="true"></i></button></div>
+            <div class="km-log-text ${resultClass}">${esc(text)}</div>`;
+          frag.append(row);
+        }
+        logBox.append(frag);
+      });
+    }
 
     // Make sortable rows draggable on every render (DOM is recreated each render)
     for (const el of this.element.querySelectorAll(".km-asset-row[data-item-id], .km-province-block[data-item-id], .km-unit-row[data-item-id]")) {
@@ -628,7 +653,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       atrocityPenalty: sys.atrocity > 0 ? 2 + Math.floor(sys.atrocity / 4) : 0,
       canRoll, isGM,
       showMoveCost: game.settings.get("kingdom-manager", "showMoveCost"),
-      turnLog: [...(sys.turn?.log ?? [])].reverse(),
+      turnLog: [...(sys.turn?.log ?? [])].reverse().slice(0, LOG_PAGE_SIZE)
+        .map((entry, i, arr) => ({ entry, index: (sys.turn.log.length - 1 - i) })),
       domainTurnCount,
       domainTurnsLeft,
       domainTurn1Used: sys.turn?.domainTurn1Used ?? false,
