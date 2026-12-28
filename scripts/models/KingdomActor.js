@@ -26,6 +26,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
       // Domain turn state
       turn: new fields.SchemaField({
         number:          new fields.NumberField({ initial: 1, integer: true, min: 1 }),
+        label:           new fields.StringField({ initial: "" }),
         log:             new fields.ArrayField(new fields.StringField()),
         domainTurn1Used: new fields.BooleanField({ initial: false }),
         domainTurn2Used: new fields.BooleanField({ initial: false }),

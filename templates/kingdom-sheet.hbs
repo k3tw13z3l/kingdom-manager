@@ -6,7 +6,7 @@
       <img class="km-kingdom-icon" src="{{actor.img}}" data-edit="img" title="Change kingdom icon" />
       <input class="km-kingdom-name" type="text" name="name"
              value="{{actor.name}}" placeholder="Kingdom name" />
-      <span class="km-turn-badge">Turn <strong>{{system.turn.number}}</strong></span>
+      <span class="km-turn-badge">{{#if system.turn.label}}<strong>{{system.turn.label}}</strong>{{else}}Turn <strong>{{system.turn.number}}</strong>{{/if}}</span>
     </div>
     <div class="km-header-actions">
       <button type="button" data-action="addLogEntry" class="km-btn-xs">

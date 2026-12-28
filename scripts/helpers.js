@@ -76,15 +76,15 @@ export function registerHelpers() {
     return checks.every(c => c.passed);
   });
 
-  // Parse a log entry string like "[T4] some text" into { tag, text, resultClass }
+  // Parse a log entry like "[T4|Flamerule 1492] text" (or legacy "[T4] text") into { tag, text, resultClass }
   Handlebars.registerHelper("parseTurnTag", (entry) => {
-    const match = entry.match(/^\[T(\d+)\]\s*(.*)/);
+    const match = entry.match(/^\[T(\d+)(?:\|([^\]]*))?\]\s*(.*)/);
     if (match) {
-      const text = match[2];
+      const text = match[3];
       let resultClass = "";
       if (/passed/i.test(text)) resultClass = "km-log-pass";
       if (/failed/i.test(text)) resultClass = "km-log-fail";
-      return { tag: `T${match[1]}`, text, resultClass };
+      return { tag: match[2] || `T${match[1]}`, text, resultClass };
     }
     return { tag: "—", text: entry, resultClass: "" };
   });
@@ -186,4 +186,24 @@ export function registerHelpers() {
 </button></div>\
 {{/if}}\
 {{/if}}`);
+}
+
+/** Current in-world "Month Year" from the Foundry core calendar (Calendaria drives it). Null if unavailable. */
+export function currentCalendarLabel() {
+  try {
+    const cal = game.time?.calendar;
+    if (!cal) return null;
+    const c = cal.timeToComponents(game.time.worldTime);
+    const month = cal.months?.values?.[c.month];
+    if (!month) return null;
+    const name = game.i18n.localize(month.name);
+    const year = c.year + (cal.years?.yearZero ?? 0);
+    return `${name} ${year}`;
+  } catch (e) { return null; }
+}
+
+/** Log tag for a kingdom's current turn, e.g. "[T4|Flamerule 1492]" */
+export function turnTag(kingdom) {
+  const t = kingdom.system.turn;
+  return `[T${t.number}${t.label ? `|${t.label}` : ""}]`;
 }

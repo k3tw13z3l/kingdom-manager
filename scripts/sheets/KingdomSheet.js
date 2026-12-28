@@ -1,6 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
+import { currentCalendarLabel, turnTag } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -824,6 +825,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const rulers = foundry.utils.deepClone(this.document.system.rulers).map(r => ({ ...r, personalTurnUsed: false }));
     await this.document.update({
       "system.turn.number":          num + 1,
+      "system.turn.label":           currentCalendarLabel() ?? "",
       "system.rulers":               rulers,
       "system.turn.domainTurn1Used": false,
       "system.turn.domainTurn2Used": false,
@@ -858,7 +860,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
     if (!text) return;
     const log = foundry.utils.deepClone(this.document.system.turn.log ?? []);
-    log.push(`[T${this.document.system.turn.number}] ${text}`);
+    log.push(`${turnTag(this.document)} ${text}`);
     await this.document.update({ "system.turn.log": log });
   }
 
@@ -893,7 +895,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!checks[idx].passed) checks[idx].dc = Math.max(1, checks[idx].dc - 1);
     const lbl = STAT_SHORT[checks[idx].stat] ?? checks[idx].stat;
     const log = foundry.utils.deepClone(this.document.system.turn.log ?? []);
-    log.push(`[T${this.document.system.turn.number}] ${item.name} ${lbl} — ${checks[idx].passed ? "passed" : `failed (DC→${checks[idx].dc})`}`);
+    log.push(`${turnTag(this.document)} ${item.name} ${lbl} — ${checks[idx].passed ? "passed" : `failed (DC→${checks[idx].dc})`}`);
     await item.update({ "system.buildState.checks": checks });
     await this.document.update({ "system.turn.log": log });
   }
@@ -917,7 +919,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const verb = item.system.assetType === "unit" ? "mustered and ready" : "completed and active";
     const log  = foundry.utils.deepClone(this.document.system.turn.log ?? []);
     const suffix = predecessor ? `, replacing ${predecessor.name}` : "";
-    log.push(`[T${this.document.system.turn.number}] ${item.name} ${verb}${suffix}.`);
+    log.push(`${turnTag(this.document)} ${item.name} ${verb}${suffix}.`);
     await this.document.update({ "system.turn.log": log });
     ui.notifications.info(`${item.name} is now ${verb}.${predecessor ? ` ${predecessor.name} removed.` : ""}`);
   }
@@ -1019,6 +1021,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const state       = this.document.system.computeState(this.document.items.contents);
     const kingdomBonus = state.buildBonus[stat] ?? 0;
     const turn        = this.document.system.turn.number;
+    const turnTagStr  = turnTag(this.document);
 
     const rulers   = this.document.system.rulers ?? [];
     if (!rulers.length) return ui.notifications.warn("No rulers defined.");
@@ -1065,11 +1068,11 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       });
       const gained      = gainRoll.total;
       const newTreasury = treasury + gained;
-      log.push(`[T${turn}] ${ruler.name} — Accumulate Wealth: passed (${roll.total} vs DC ${dc}), +${gained} Treasury → ${newTreasury}`);
+      log.push(`${turnTagStr} ${ruler.name} — Accumulate Wealth: passed (${roll.total} vs DC ${dc}), +${gained} Treasury → ${newTreasury}`);
       await this._updateActor({ "system.treasury": newTreasury, "system.turn.log": log, ...turnUpdates });
       ui.notifications.info(`${ruler.name} accumulated ${gained} Treasure! Treasury: ${newTreasury}.`);
     } else {
-      log.push(`[T${turn}] ${ruler.name} — Accumulate Wealth: failed (${roll.total} vs DC ${dc})`);
+      log.push(`${turnTagStr} ${ruler.name} — Accumulate Wealth: failed (${roll.total} vs DC ${dc})`);
       await this._updateActor({ "system.turn.log": log, ...turnUpdates });
       ui.notifications.warn(`${ruler.name} failed to accumulate Wealth (${roll.total} vs DC ${dc}).`);
     }
@@ -1090,7 +1093,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const log        = this.document.system.turn.log ?? [];
       const checkVerb2 = "Build check";
       const checksThisTurn = log.filter(e =>
-        e.includes(`[T${turnNum}]`) && e.includes(checkVerb2) && e.includes(item.name)
+        (e.startsWith(`[T${turnNum}]`) || e.startsWith(`[T${turnNum}|`)) && e.includes(checkVerb2) && e.includes(item.name)
       ).length;
       if (checksThisTurn >= 2) {
         return ui.notifications.warn(`${item.name} has already used 2 build checks this turn.`);
@@ -1168,7 +1171,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const profPart  = profBonus > 0 ? `+${profBonus} prof` : "no prof";
     const resultTxt = passed ? `passed (${roll.total} vs DC ${dc})` : `failed (${roll.total} vs DC ${dc}, DC→${checks[checkIdx].dc})`;
     const log = foundry.utils.deepClone(this.document.system.turn.log ?? []);
-    log.push(`[T${this.document.system.turn.number}] ${ruler.name} — ${checkVerb}: ${item.name} ${lbl} [${profPart}] — ${resultTxt}`);
+    log.push(`${turnTag(this.document)} ${ruler.name} — ${checkVerb}: ${item.name} ${lbl} [${profPart}] — ${resultTxt}`);
 
     const turnUpdates = this._buildTurnConsumptionUpdates(usePersonalTurn, ruler);
     await this._updateBoth(freshItem, { "system.buildState.checks": checks }, { "system.turn.log": log, ...turnUpdates });
@@ -1186,6 +1189,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const state  = this.document.system.computeState(this.document.items.contents);
     const bonus  = state.buildBonus[stat] ?? 0;
     const turn   = this.document.system.turn.number;
+    const turnTagStr = turnTag(this.document);
     const statLbl = STAT_FULL[stat] ?? stat;
 
     const rulers   = this.document.system.rulers ?? [];
@@ -1260,12 +1264,12 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       await redRoll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }),
         flavor: `Score reduction: ${item.name}` });
       const newScore = Math.max(0, score - redRoll.total);
-      log.push(`[T${turn}] ${rollerName} resolved ${item.name} (${roll.total} vs DC ${dc}, -${redRoll.total}): score ${score}→${newScore}${newScore === 0 ? " RESOLVED!" : ""}`);
+      log.push(`${turnTagStr} ${rollerName} resolved ${item.name} (${roll.total} vs DC ${dc}, -${redRoll.total}): score ${score}→${newScore}${newScore === 0 ? " RESOLVED!" : ""}`);
       await this._updateBoth(item, { "system.obstacleScore": newScore }, { "system.turn.log": log, ...turnUpdates });
       if (newScore === 0) ui.notifications.info(`${item.name} has been resolved!`);
       else                ui.notifications.info(`${item.name} score reduced to ${newScore}.`);
     } else {
-      log.push(`[T${turn}] ${rollerName} failed to resolve ${item.name} (${roll.total} vs DC ${dc}): score unchanged at ${score}`);
+      log.push(`${turnTagStr} ${rollerName} failed to resolve ${item.name} (${roll.total} vs DC ${dc}): score unchanged at ${score}`);
       await this._updateActor({ "system.turn.log": log, ...turnUpdates });
       ui.notifications.warn(`Failed to resolve ${item.name}.`);
     }
