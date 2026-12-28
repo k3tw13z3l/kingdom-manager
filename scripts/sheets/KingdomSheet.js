@@ -25,6 +25,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       refreshRuler:     KingdomSheet._km_refreshRuler,
       addLogEntry:      KingdomSheet._km_addLogEntry,
       removeLogEntry:   KingdomSheet._km_removeLogEntry,
+      exportLog:        KingdomSheet._km_exportLog,
+      importLog:        KingdomSheet._km_importLog,
       editItem:         KingdomSheet._km_editItem,
       deleteItem:       KingdomSheet._km_deleteItem,
       toggleBuildCheck: KingdomSheet._km_toggleBuildCheck,
@@ -862,6 +864,41 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const log = foundry.utils.deepClone(this.document.system.turn.log ?? []);
     log.push(`${turnTag(this.document)} ${text}`);
     await this.document.update({ "system.turn.log": log });
+  }
+
+  static async _km_exportLog(event, target) {
+    const t    = this.document.system.turn;
+    const data = { kingdom: this.document.name, turn: t.number, label: t.label ?? "", log: t.log ?? [] };
+    const slug = this.document.name.slugify({ strict: true }) || "kingdom";
+    foundry.utils.saveDataToFile(JSON.stringify(data, null, 2), "application/json", `${slug}-turn-log.json`);
+  }
+
+  static async _km_importLog(event, target) {
+    const result = await DialogV2.prompt({
+      window:  { title: "Import Turn Log" },
+      content: `<p>Choose a JSON export or a plain text file (one entry per line).</p>
+        <div class="form-group"><input type="file" name="file" accept=".json,.txt,.log,application/json,text/plain" /></div>
+        <div class="form-group"><label><input type="checkbox" name="replace" /> Replace existing log (otherwise append)</label></div>`,
+      ok: { label: "Import", callback: (e, btn) => ({ file: btn.form.elements.file.files[0], replace: btn.form.elements.replace.checked }) },
+      rejectClose: false
+    });
+    if (!result?.file) return;
+    let entries;
+    try {
+      const text = await result.file.text();
+      try {
+        const parsed = JSON.parse(text);
+        entries = Array.isArray(parsed) ? parsed : parsed.log;
+      } catch { entries = text.split(/\r?\n/); }
+      if (!Array.isArray(entries)) throw new Error("no log array");
+      entries = entries.map(e => String(e).trim()).filter(Boolean);
+    } catch (err) {
+      return ui.notifications.error("Could not read turn log file.");
+    }
+    const log = result.replace ? [] : foundry.utils.deepClone(this.document.system.turn.log ?? []);
+    log.push(...entries);
+    await this.document.update({ "system.turn.log": log });
+    ui.notifications.info(`Imported ${entries.length} log entries.`);
   }
 
   static async _km_removeLogEntry(event, target) {

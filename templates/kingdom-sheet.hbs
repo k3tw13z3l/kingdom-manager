@@ -465,7 +465,11 @@
       <section class="km-card km-log">
         <div class="km-card-header">
           <div class="km-card-label"><i class="fas fa-scroll" aria-hidden="true"></i> Turn log</div>
-          <button type="button" data-action="addLogEntry" class="km-btn-xs"><i class="fas fa-plus" aria-hidden="true"></i></button>
+          <span>
+            <button type="button" data-action="exportLog" class="km-btn-xs" title="Export log (JSON)"><i class="fas fa-file-export" aria-hidden="true"></i></button>
+            <button type="button" data-action="importLog" class="km-btn-xs" title="Import log (JSON or text)"><i class="fas fa-file-import" aria-hidden="true"></i></button>
+            <button type="button" data-action="addLogEntry" class="km-btn-xs"><i class="fas fa-plus" aria-hidden="true"></i></button>
+          </span>
         </div>
         {{#if turnLog}}
         <div class="km-log-entries">
