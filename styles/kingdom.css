@@ -95,7 +95,7 @@
   border-radius: var(--km-radius-lg);
 }
 
-.km-header-identity { display: flex; align-items: center; gap: 10px; }
+.km-header-identity { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; margin-right: 12px; }
 
 .km-kingdom-name {
   font-size: 20px;
@@ -104,7 +104,8 @@
   background: transparent;
   color: var(--km-text);
   padding: 0;
-  min-width: 200px;
+  min-width: 120px;
+  flex: 1 1 auto;
 }
 .km-kingdom-name:focus { outline: none; border-bottom: 1px solid #aaa; }
 
@@ -115,10 +116,12 @@
   border-radius: var(--km-radius);
   padding: 3px 10px;
   color: var(--km-text-secondary);
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .km-turn-badge strong { color: var(--km-text); font-weight: 600; }
 
-.km-header-actions { display: flex; gap: 8px; }
+.km-header-actions { display: flex; gap: 8px; flex: 0 0 auto; }
 
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 .km-btn-xs, .km-btn-icon {
