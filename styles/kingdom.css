@@ -746,7 +746,7 @@
   padding: 8px 12px;
 }
 .km-ta-heraldry .km-heraldry-wrap { flex-direction: row; gap: 10px; background: transparent !important; border: none !important; }
-.km-ta-heraldry .km-heraldry-img  { width: 64px; height: 64px; flex: 0 0 auto; }
+.km-ta-heraldry .km-heraldry-img  { width: 81px; height: 81px; flex: 0 0 auto; }
 .km-ta-heraldry .km-heraldry-info { flex: 1 1 auto; min-width: 0; }
 .km-ta-atrocity-active {
   border-color: #c0392b;
