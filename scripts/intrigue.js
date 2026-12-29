@@ -498,18 +498,30 @@ export async function captureAgent({ sourceId, opId, userId = null }) {
   }
   await source.update({ "system.intrigue.ops": ops, "system.turn.log": [...(source.system.turn.log ?? []), line] });
   // The target domain's log records what its people did
+  // Whoever ran the operation gets told how this went (the GM client may be somebody else's)
+  const report = (text, type = "info") => user.id === game.userId ? ui.notifications[type](text)
+    : game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
   if (targetActor && targetActor.id !== source.id) {
     try {
       const t = targetActor.system.turn;
-      await targetActor.update({ "system.turn.log": [...(t.log ?? []), `[T${t.number}${t.label ? `|${t.label}` : ""}] ${targetLine}`] });
-      ui.notifications.info(`${targetActor.name}'s turn log now records the ${op.outcome === "critFailure" ? "killing" : "capture"}.`);
+      const entry = `[T${t.number}${t.label ? `|${t.label}` : ""}] ${targetLine}`;
+      await targetActor.update({ "system.turn.log": [...(t.log ?? []), entry] });
+      // Look again a moment later: did the entry stay in the log?
+      await new Promise(r => setTimeout(r, 1500));
+      const kept = (targetActor.system.turn.log ?? []).includes(entry);
+      const twins = game.actors.filter(a => a.type === "kingdom-manager.kingdom" && a.name === targetActor.name && a.id !== targetActor.id).length;
+      console.log("KM | capture logged on target", { target: targetActor.name, id: targetActor.id, kept, entries: targetActor.system.turn.log?.length, sameNameActors: twins });
+      report(kept
+        ? `Written to ${targetActor.name}'s turn log (actor ${targetActor.id}${twins ? `; ${twins} other actor${twins > 1 ? "s" : ""} share that name` : ""}).`
+        : `The entry was written to ${targetActor.name}'s log but is gone a moment later — something overwrote it.`,
+        kept ? "info" : "error");
     } catch (e) {
       console.error("KM | could not write the capture to the target's log:", e);
-      ui.notifications.error(`Could not write to ${targetActor.name}'s turn log: ${e.message}`);
+      report(`Could not write to ${targetActor.name}'s turn log: ${e.message}`, "error");
     }
   } else {
     console.warn("KM | captured agent, but no kingdom matches the operation's target — no target log entry.", op.target);
-    ui.notifications.warn("The capture could not be logged: no target kingdom is attached to this operation.");
+    report("The capture could not be logged: no target kingdom is attached to this operation.", "warn");
   }
 }
 
