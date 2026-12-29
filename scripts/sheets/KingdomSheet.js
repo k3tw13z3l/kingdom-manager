@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, discoveredTargets, revealIntel, createObstacle, captureAgent, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, discoveredTargets, revealIntel, createObstacle, captureAgent, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -1315,38 +1315,11 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return this._askGM("revealIntel", revealIntel, op, params);
   }
 
+  /** Ask the GM client to reveal this operation's secret — a random pick the GM generates, once, only after a success. */
   async _recordSecret(opId) {
     const op = (this.document.system.intrigue?.ops ?? []).find(o => o.id === opId);
-    if (!op || !SECRET_KINDS[op.action]) return;
-    const esc = foundry.utils.escapeHTML ?? (t => t);
-    const res = await DialogV2.prompt({
-      window: { title: "Record discovered secret" },
-      content: `<p style="font-size:12px;">${esc(op.target)}</p>
-        <div class="form-group"><label>What was uncovered</label>
-          <select name="kind">${SECRET_KINDS[op.action].map(k => `<option value="${k}">${esc(KIND_DEFS[k].label)}</option>`).join("")}</select></div>
-        <p class="hint" id="km-pick-note" style="font-size:11px;display:none;">Random, not-yet-known items are revealed by the GM client — you don't choose which.</p>
-        <div class="form-group" id="km-text-row"><label>Details</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
-      render: (ev, dialog) => {
-        const el = dialog.element ?? ev.target?.element;
-        const sel = el.querySelector("select[name=kind]");
-        const sync = () => {
-          const pick = !!PICK_KINDS[sel.value];
-          el.querySelector("#km-pick-note").style.display = pick ? "" : "none";
-          el.querySelector("#km-text-row").style.display  = pick ? "none" : "";
-        };
-        sel.addEventListener("change", sync); sync();
-      },
-      ok: { label: "Record", callback: (e, btn) => ({ kind: btn.form.elements.kind.value, text: btn.form.elements.text.value.trim() }) },
-      rejectClose: false
-    });
-    if (!res) return;
-    if (PICK_KINDS[res.kind]) return this._requestIntel(op, { mode: "discover", kind: res.kind });
-    if (!res.text) return;
-    const sys = this.document.system;
-    const secrets = foundry.utils.deepClone(sys.intrigue?.secrets ?? []);
-    secrets.push({ id: foundry.utils.randomID(), targetActor: op.targetActor, targetProvince: op.targetProvince ?? "",
-      kind: res.kind, text: res.text, agent: op.agent ?? "", turn: sys.turn.label || `T${sys.turn.number}`, learnedAt: sys.turn.number });
-    await this._updateActor({ "system.intrigue.secrets": secrets });
+    if (!op || !SECRET_KINDS[op.action] || op.revealed) return;
+    return this._requestIntel(op, { mode: "discover" });
   }
 
   static async _km_recordSecret(event, target) {

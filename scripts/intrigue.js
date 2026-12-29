@@ -196,9 +196,6 @@ export const SECRET_KINDS = {
   "vital-secrets": ["fortifications", "rulers", "major-trade"],
 };
 
-/** Kinds that reveal random items, keyed by id. */
-export const PICK_KINDS = Object.fromEntries(Object.entries(KIND_DEFS).filter(([, d]) => d.pick).map(([id, d]) => [id, d.pick]));
-
 /** Display label for a stored kind — falls back to the raw text for entries saved before kinds had ids. */
 export function kindLabel(kind) {
   return KIND_DEFS[kind]?.label ?? kind;
@@ -255,11 +252,11 @@ function authorizeOp({ sourceId, opId, userId }) {
  * mode "discover": random not-yet-known items of `kind`; mode "rescout": refresh the oldest known entries
  * in place (a vanished item is marked as gone).
  */
-export async function revealIntel({ sourceId, opId, mode, kind = "", userId = null }) {
+export async function revealIntel({ sourceId, opId, mode, userId = null }) {
   const auth = authorizeOp({ sourceId, opId, userId });
   if (!auth) return;
   const { source, op, target, user } = auth;
-  if (mode === "discover" ? !(SECRET_KINDS[op.action]?.includes(kind) && PICK_KINDS[kind]) : op.action !== "rescout") return;
+  if (mode === "discover" ? !SECRET_KINDS[op.action] : op.action !== "rescout") return;
 
   const provinceId = op.targetProvince ?? "";
   const count  = Math.max(1, 2 + (source.items.get(op.agentId)?.system.unitFeatureBonus ?? 0));
@@ -270,22 +267,46 @@ export async function revealIntel({ sourceId, opId, mode, kind = "", userId = nu
   let added = 0, updated = 0;
 
   if (mode === "discover") {
-    const rule = PICK_KINDS[kind];
-    const knownIds = new Set(known.map(x => x.itemId));
-    const pool = target.items.filter(i => {
-      const d = i.system;
-      if (d.assetType !== rule.assetType || knownIds.has(i.id)) return false;
-      if (rule.unitTypes && !rule.unitTypes.includes(d.unitType)) return false;
-      if (rule.assetType !== "resource" && !d.buildState?.active) return false;
-      return !provinceId || d.provinceId === provinceId;
-    });
-    const take = Math.min(count, pool.length);
+    // One random list per operation: every not-yet-known item, relation or secret slot the operation can reveal.
+    // The GM client draws from it, so players never see the candidates (or choose what they find).
+    const knownIds   = new Set(known.map(x => x.itemId));
+    const knownAlly  = new Set(secrets.filter(x => x.targetActor === target.id && x.kind === "allies").map(x => x.name));
+    const candidates = [];
+    for (const kind of SECRET_KINDS[op.action]) {
+      const rule = KIND_DEFS[kind].pick;
+      if (rule) {
+        for (const i of target.items) {
+          const d = i.system;
+          if (d.assetType !== rule.assetType || knownIds.has(i.id)) continue;
+          if (rule.unitTypes && !rule.unitTypes.includes(d.unitType)) continue;
+          if (rule.assetType !== "resource" && !d.buildState?.active) continue;
+          if (provinceId && d.provinceId !== provinceId) continue;
+          candidates.push({ kind, item: i });
+        }
+      } else if (kind === "allies") {
+        if (provinceId) continue;                                   // embassies and treaties belong to the whole domain
+        for (const r of target.system.intrigue?.relations ?? [])
+          if (!knownAlly.has(r.name)) candidates.push({ kind, relation: r });
+      } else {
+        candidates.push({ kind, written: true });                   // no stored data: the GM writes it
+      }
+    }
+    const take = Math.min(count, candidates.length);
     for (let i = 0; i < take; i++) {                       // partial Fisher–Yates: only shuffle what is taken
-      const j = i + Math.floor(Math.random() * (pool.length - i));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-      const item = pool[i];
-      secrets.push({ id: foundry.utils.randomID(), targetActor: target.id, targetProvince: item.system.provinceId ?? "",
-        kind, text: "", agent: op.agent ?? "", itemId: item.id, name: item.name, snapshot: snapshotItem(item, target), learnedAt: turn, turn: when });
+      const j = i + Math.floor(Math.random() * (candidates.length - i));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      const c = candidates[i];
+      const base = { id: foundry.utils.randomID(), targetActor: target.id, kind: c.kind, agent: op.agent ?? "", learnedAt: turn, turn: when };
+      if (c.item) {
+        secrets.push({ ...base, targetProvince: c.item.system.provinceId ?? "", text: "", itemId: c.item.id, name: c.item.name, snapshot: snapshotItem(c.item, target) });
+      } else if (c.relation) {
+        secrets.push({ ...base, targetProvince: "", text: `${RELATION_LEVELS[c.relation.level] ?? "?"} relations`, itemId: "", name: c.relation.name, snapshot: {} });
+      } else {
+        const text = await askGMToWrite(`${KIND_DEFS[c.kind].label} — ${target.name}`, op.target);
+        if (text === null) return;                          // the GM declined: nothing is paid out, the operation can be redone
+        if (text) secrets.push({ ...base, targetProvince: provinceId, text, itemId: "", name: "", snapshot: {} });
+        else continue;
+      }
       added++;
     }
   } else {
@@ -307,11 +328,24 @@ export async function revealIntel({ sourceId, opId, mode, kind = "", userId = nu
   await source.update({ "system.intrigue.secrets": secrets, "system.intrigue.ops": ops });
 
   const text = mode === "discover"
-    ? (added ? `Your agents uncovered ${added} ${KIND_DEFS[kind].noun} of ${target.name}.` : `Nothing new to uncover in ${target.name}.`)
+    ? (added ? `Your agents uncovered ${added} secret${added > 1 ? "s" : ""} of ${target.name}.` : `Nothing new to uncover in ${target.name}.`)
     : (updated ? `Rescouted ${updated} known item${updated > 1 ? "s" : ""} of ${target.name}.` : `Nothing known of ${target.name} to rescout yet.`);
   if (user.id === game.userId) ui.notifications.info(text);
   else game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
   return { added, updated };
+}
+
+/** The GM writes a secret that has no stored data behind it. Resolves to the text, "" for none, or null if the GM cancels. */
+async function askGMToWrite(title, context) {
+  const esc = foundry.utils.escapeHTML ?? (t => t);
+  const res = await foundry.applications.api.DialogV2.prompt({
+    window: { title: `Reveal: ${title}` },
+    content: `<p style="font-size:12px;">${esc(context ?? "")}</p>
+      <div class="form-group"><label>What do the agents uncover?</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
+    ok: { label: "Reveal", callback: (e, btn) => btn.form.elements.text.value.trim() },
+    rejectClose: false,
+  });
+  return res ?? null;
 }
 
 /**
@@ -498,31 +532,23 @@ export async function captureAgent({ sourceId, opId, userId = null }) {
   }
   await source.update({ "system.intrigue.ops": ops, "system.turn.log": [...(source.system.turn.log ?? []), line] });
   // The target domain's log records what its people did
-  // Whoever ran the operation gets told how this went (the GM client may be somebody else's)
-  const report = (text, type = "info") => user.id === game.userId ? ui.notifications[type](text)
-    : game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
   if (targetActor && targetActor.id !== source.id) {
     try {
       const t = targetActor.system.turn;
-      const entry = `[T${t.number}${t.label ? `|${t.label}` : ""}] ${targetLine}`;
-      await targetActor.update({ "system.turn.log": [...(t.log ?? []), entry] });
-      // Look again a moment later: did the entry stay in the log?
-      await new Promise(r => setTimeout(r, 1500));
-      const kept = (targetActor.system.turn.log ?? []).includes(entry);
-      const twins = game.actors.filter(a => a.type === "kingdom-manager.kingdom" && a.name === targetActor.name && a.id !== targetActor.id).length;
-      console.log("KM | capture logged on target", { target: targetActor.name, id: targetActor.id, kept, entries: targetActor.system.turn.log?.length, sameNameActors: twins });
-      report(kept
-        ? `Written to ${targetActor.name}'s turn log (actor ${targetActor.id}${twins ? `; ${twins} other actor${twins > 1 ? "s" : ""} share that name` : ""}).`
-        : `The entry was written to ${targetActor.name}'s log but is gone a moment later — something overwrote it.`,
-        kept ? "info" : "error");
+      await targetActor.update({ "system.turn.log": [...(t.log ?? []), `[T${t.number}${t.label ? `|${t.label}` : ""}] ${targetLine}`] });
     } catch (e) {
       console.error("KM | could not write the capture to the target's log:", e);
-      report(`Could not write to ${targetActor.name}'s turn log: ${e.message}`, "error");
+      notifyUser(user, `Could not write to ${targetActor.name}'s turn log: ${e.message}`, "error");
     }
   } else {
-    console.warn("KM | captured agent, but no kingdom matches the operation's target — no target log entry.", op.target);
-    report("The capture could not be logged: no target kingdom is attached to this operation.", "warn");
+    notifyUser(user, "The capture could not be logged: no target kingdom is attached to this operation.", "warn");
   }
+}
+
+/** Tell the player who ran an operation something, wherever the GM client that works on it is running. */
+function notifyUser(user, text, type = "info") {
+  if (user.id === game.userId) ui.notifications[type](text);
+  else game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
 }
 
 /** Which other kingdom (and province) do these texts name? Used when an operation was started with a manual target. */
