@@ -765,8 +765,10 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const assetType  = item.system?.assetType;
     let   provinceId = "";
+    // A unit dropped on the Units & upkeep card joins the kingdom without a province (agents abroad, mustered forces)
+    const onUnitsCard = !!event.target.closest(".km-units");
 
-    if (assetType !== "province") {
+    if (assetType !== "province" && !(assetType === "unit" && onUnitsCard)) {
       provinceId = event.target.closest("[data-province-id]")?.dataset.provinceId ?? "";
       if (!provinceId) {
         const provs = this.document.items.filter(i => i.type === "kingdom-manager.asset" && i.system.assetType === "province");
@@ -825,9 +827,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   async _onDropWarfareUnit(event, actor) {
-    // Resolve target province
+    // Resolve target province — a drop on the Units & upkeep card needs none
     let provinceId = event.target.closest("[data-province-id]")?.dataset.provinceId ?? "";
-    if (!provinceId) {
+    if (!provinceId && !event.target.closest(".km-units")) {
       const provs = this.document.items.filter(i =>
         i.type === "kingdom-manager.asset" && i.system.assetType === "province"
       );

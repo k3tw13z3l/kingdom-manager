@@ -388,7 +388,7 @@
   font-size: 12px;
 }
 /* Plain cells only — tags, pills and badges keep their own colours (same look as stationed units in a province) */
-.kingdom-manager .km-unit-row span:not(.km-unit-agent-tag):not(.km-unit-feature):not(.km-pill):not(.km-badge) { color: var(--km-text); background: transparent; }
+.kingdom-manager .km-unit-row span:not(.km-unit-agent-tag):not(.km-unit-feature):not(.km-pill):not(.km-badge):not(.km-desc-toggle) { color: var(--km-text); background: transparent; }
 .km-unit-name { font-weight: 600; }
 .km-unit-loc  { color: #888888 !important; font-size: 11px; }
 
@@ -1128,7 +1128,7 @@ button.km-domain-turn-btn:hover { background: #eceae5; }
 .km-dark .km-obstacle-row                 { border-color: #383840 !important; background: transparent; }
 .km-dark .km-obstacle-row:hover           { background: #262630 !important; }
 .km-dark .km-unit-row                     { background: #28282e !important; border-color: #383840 !important; color: #dddad4 !important; }
-.km-dark .km-unit-row span                  { color: #dddad4 !important; background: transparent !important; }
+.km-dark .km-unit-row span:not(.km-unit-agent-tag):not(.km-unit-feature):not(.km-pill):not(.km-badge):not(.km-desc-toggle) { color: #dddad4 !important; background: transparent !important; }
 .km-dark .km-unit-row:hover                 { background: #303038 !important; }
 
 /* Text colors */
