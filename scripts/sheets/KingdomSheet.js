@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, discoveredTargets, revealIntel, createObstacle, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, discoveredTargets, revealIntel, createObstacle, captureAgent, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -1175,34 +1175,45 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const agent = op.agentId ? this.document.items.get(op.agentId) : null;
     const agentBonus = agent?.system.unitFeatureBonus ?? 0;
     const a = intrigueAction(op.action);
+    const treasury = this.document.system.treasury ?? 0;
+    const maxPre   = Math.min(5, treasury);
 
     const choice = await DialogV2.prompt({
       window:  { title: `Roll: ${a?.label ?? op.action}` },
       content: `<p>DC <strong>${op.dc}</strong> · ${op.agent ? `Agent ${foundry.utils.escapeHTML(op.agent)} (+${agentBonus})` : "no agent"}</p>
         <div class="form-group"><label>Extra modifier</label><input type="number" name="mod" value="0" /></div>
+        ${treasury > 0 ? `<div class="form-group"><label>Treasury before the roll (+1 per point, max ${maxPre}, ${treasury} available)</label>
+          <input type="number" name="spend" value="0" min="0" max="${maxPre}" /></div>` : ""}
         <div class="form-group"><label><input type="checkbox" name="adv" /> Advantage</label>
         <label><input type="checkbox" name="dis" ${a?.key === "vital-secrets" ? "checked" : ""}/> Disadvantage</label></div>`,
       ok: { label: "Roll", callback: (e, btn) => ({
         mod: Number(btn.form.elements.mod.value || 0),
+        spend: Math.min(maxPre, Math.max(0, Number(btn.form.elements.spend?.value || 0))),
         adv: btn.form.elements.adv.checked, dis: btn.form.elements.dis.checked }) },
       rejectClose: false
     });
     if (!choice) return;
 
     const mode = choice.adv === choice.dis ? "1d20" : choice.adv ? "2d20kh" : "2d20kl";
-    const bonuses = [[agentBonus, "agent"], [choice.mod, "mod"]].filter(([v]) => v);
+    // Treasury spent before the roll is gone either way, as with build and muster checks
+    if (choice.spend > 0) await this._updateActor({ "system.treasury": Math.max(0, treasury - choice.spend) });
+    const bonuses = [[agentBonus, "agent"], [choice.mod, "mod"], [choice.spend, "treasury"]].filter(([v]) => v);
     const roll = new Roll(bonuses.length ? `${mode} + ${bonuses.map(([v, l]) => `${v}[${l}]`).join(" + ")}` : mode);
     await roll.evaluate();
     await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }),
       flavor: `${a?.label ?? op.action}${op.target ? ` — ${op.target}` : ""} (DC ${op.dc})` });
 
+    // A failed roll can be rescued with treasury (2 points = +1) or atrocity, as with build and muster checks
+    const rolled = roll.total;
+    const { total } = rolled >= op.dc ? { total: rolled } : await this._postRollRecovery(rolled, op.dc);
+
     const nat = roll.dice[0]?.results.find(r => r.active)?.result;
-    const diff = roll.total - op.dc;
+    const diff = total - op.dc;
     const outcome = (nat === 20 || diff >= 10) ? "critSuccess"
                   : diff >= 0 ? "success"
                   : (nat === 1 || diff <= -10) ? "critFailure" : "failure";
-    if (diff <= -5) ui.notifications.warn(`Failed by ${-diff} — the agent may be captured (dead or turned).`);
-    return this._setIntrigueOutcome(op.id, outcome, `rolled ${roll.total} vs DC ${op.dc}${diff <= -5 ? ", agent possibly captured" : ""}`);
+    const extras = [choice.spend ? `${choice.spend} treasury` : "", total !== rolled ? `recovered to ${total}` : ""].filter(Boolean);
+    return this._setIntrigueOutcome(op.id, outcome, `rolled ${rolled} vs DC ${op.dc}${extras.length ? ` (${extras.join(", ")})` : ""}`);
   }
 
   async _setIntrigueOutcome(opId, outcomeKey, rollText = "") {
@@ -1247,6 +1258,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       Object.assign(updates, this._logUpdate(`Intrigue — ${a?.label ?? op.action}${op.target ? `: ${op.target}` : ""}${op.agent ? ` (${op.agent})` : ""} — ${o.label} (${pf})${rollText ? ` · ${rollText}` : ""}${notes.length ? ` · ${notes.join(", ")}` : ""}`));
     }
     await this._updateActor(updates);
+
+    // A failed operation costs the agent: captured (obstacle) or, on a critical failure, killed
+    if (first && ["failure", "critFailure"].includes(op.outcome)) await this._askGM("captureAgent", captureAgent, op, {});
 
     // A successful espionage operation against another kingdom uncovers something worth recording
     if (op.outcome && ["success", "critSuccess"].includes(op.outcome) && op.targetActor) {

@@ -1,6 +1,6 @@
 // scripts/index.js — Kingdom Manager module entry point
 
-import { revealIntel, createObstacle } from "./intrigue.js";
+import { revealIntel, createObstacle, captureAgent } from "./intrigue.js";
 import { KingdomActorData }                          from "./models/KingdomActor.js";
 import { AssetItemData, TERRAIN_TYPES, ASSET_TYPES } from "./models/AssetItem.js";
 import { KingdomSheet }                              from "./sheets/KingdomSheet.js";
@@ -108,6 +108,7 @@ Hooks.once("ready", () => {
   async function handle(data) {
     if (data.action === "revealIntel") return revealIntel(data);
     if (data.action === "createObstacle") return createObstacle(data);
+    if (data.action === "captureAgent") return captureAgent(data);
     if (data.action === "updateItem") {
       const item = game.actors.get(data.actorId)?.items.get(data.itemId);
       if (item) await item.update(data.updates);

@@ -46,6 +46,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           dc:       new fields.NumberField({ initial: null, nullable: true, integer: true }),
           outcome:  new fields.StringField({ initial: "" }),
           revealed: new fields.BooleanField({ initial: false }),   // GM has already paid out this operation's intel
+          captured: new fields.BooleanField({ initial: false }),   // the GM has already dealt with a failed operation's agent
           relation: new fields.StringField({ initial: "" }),
           turn:     new fields.StringField({ initial: "" }),
         })),

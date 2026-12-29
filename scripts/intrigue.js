@@ -440,3 +440,60 @@ export function discoveredTargets(source, targetId, actionKey, provinceId = "") 
       && (!types || types.includes(x.snapshot?.assetType)))
     .map(x => ({ id: x.itemId, name: x.name, summary: snapshotSummary(x.snapshot) }));
 }
+
+
+/**
+ * A failed operation costs its agent. Failure: the agent is captured — a "Captured!" obstacle on the source kingdom blocks
+ * it until it is freed (resolve the obstacle). Critical failure: the agent is killed and removed.
+ * Runs on the GM client (players cannot write to the source kingdom's items).
+ */
+export async function captureAgent({ sourceId, opId, userId = null }) {
+  const source = game.actors.get(sourceId);
+  const op = source?.system.intrigue?.ops.find(o => o.id === opId);
+  if (!op || op.captured || !["failure", "critFailure"].includes(op.outcome)) return;
+  const user = game.users.get(userId);
+  if (!user?.isGM && !source.testUserPermission(user, "OBSERVER")) return;
+  const agent = source.items.get(op.agentId);
+  if (!agent || agent.system.assetType !== "unit") return;
+  const notify = text => user.id === game.userId ? ui.notifications.warn(text)
+    : game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
+
+  const tt = source.system.turn;
+  const tag = `[T${tt.number}${tt.label ? `|${tt.label}` : ""}]`;
+  const ops = foundry.utils.deepClone(source.system.intrigue.ops);
+  ops.find(o => o.id === opId).captured = true;
+  const targetActor = game.actors.get(op.targetActor);
+  const where = targetActor?.items.get(op.targetProvince)?.name ?? targetActor?.name ?? "";
+  const kind  = agent.system.unitType ?? "agent";
+  let line, targetLine;
+
+  if (op.outcome === "critFailure") {
+    const name = agent.name;
+    await agent.delete();
+    line = `${tag} ${name} was killed on a failed ${intrigueAction(op.action)?.label ?? "operation"} and is lost.`;
+    targetLine = `We caught and killed an enemy ${kind}, ${name}, of ${source.name}${where ? ` in ${where}` : ""}.`;
+    notify(`${name} was killed. The unit is gone.`);
+  } else {
+    const roll = await new Roll("1d4").evaluate();
+    await roll.toMessage({
+      speaker: { alias: "Intrigue" }, flavor: `${agent.name} captured${where ? ` in ${where}` : ""} — obstacle level`,
+      whisper: [...new Set([user.id, ...game.users.filter(u => u.isGM).map(u => u.id)])],
+    });
+    // Outside the kingdom's provinces, so it sits in the Units & upkeep card; it blocks only the agent
+    await source.createEmbeddedDocuments("Item", [{
+      name: `Captured! ${agent.name}`, type: "kingdom-manager.asset",
+      system: { assetType: "obstacle", provinceId: "", location: where, obstacleLevel: roll.total, obstacleStat: "social",
+        obstacleType: "blocking", blockedAssetId: agent.id,
+        description: `${agent.name} was caught${where ? ` in ${where}` : ""}. Resolve this obstacle (negotiate, ransom, rescue) to free the agent.` },
+    }]);
+    line = `${tag} ${agent.name} was captured${where ? ` in ${where}` : ""} (level ${roll.total}).`;
+    targetLine = `We have captured an enemy ${kind}, ${agent.name}, of ${source.name}${where ? ` in ${where}` : ""}!`;
+    notify(`${agent.name} was captured${where ? ` in ${where}` : ""}. Resolve the "Captured!" obstacle to free them.`);
+  }
+  await source.update({ "system.intrigue.ops": ops, "system.turn.log": [...(source.system.turn.log ?? []), line] });
+  // The target domain's log records what its people did
+  if (targetActor && targetActor.id !== source.id) {
+    const t = targetActor.system.turn;
+    await targetActor.update({ "system.turn.log": [...(t.log ?? []), `[T${t.number}${t.label ? `|${t.label}` : ""}] ${targetLine}`] });
+  }
+}
