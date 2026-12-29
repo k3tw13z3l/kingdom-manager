@@ -387,7 +387,8 @@
   border-radius: var(--km-radius);
   font-size: 12px;
 }
-.kingdom-manager .km-unit-row span { color: var(--km-text); background: transparent; }
+/* Plain cells only — tags, pills and badges keep their own colours (same look as stationed units in a province) */
+.kingdom-manager .km-unit-row span:not(.km-unit-agent-tag):not(.km-unit-feature):not(.km-pill):not(.km-badge) { color: var(--km-text); background: transparent; }
 .km-unit-name { font-weight: 600; }
 .km-unit-loc  { color: #888888 !important; font-size: 11px; }
 

@@ -443,7 +443,7 @@
           </div>
           {{#each units}}
           <div class="km-unit-row {{#if isBlocked}}km-asset-blocked{{/if}}" data-item-id="{{id}}"{{#if warfareActorId}} data-warfare-actor-id="{{warfareActorId}}"{{/if}}>
-            <span class="km-unit-name{{#if warfareActorId}} km-unit-warfare-link{{/if}}">{{name}}{{#if mercenary}}&nbsp;<i class="fas fa-coins km-mercenary-icon" title="Mercenary" aria-hidden="true"></i>{{/if}}
+            <span class="km-unit-name{{#if warfareActorId}} km-unit-warfare-link{{/if}}"><i class="{{unitTypeIcon unitType}} km-unit-type-icon" aria-hidden="true"></i> {{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if mercenary}}&nbsp;<i class="fas fa-coins km-mercenary-icon" title="Mercenary" aria-hidden="true"></i>{{/if}}
               <span class="km-unit-agent-tag">{{capitalize unitType}}</span>
               {{#if isGarrisoned}}<i class="fas fa-home km-garrison-icon" title="Upkeep covered by garrison" aria-hidden="true"></i>{{/if}}
               {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{capitalize featureStat}} +{{featureBonus}}</span>{{/if}}
@@ -533,7 +533,7 @@
               {{#if ../canIntrigue}}{{#unless outcome}}{{#if dc}}
               <button type="button" data-action="rollIntrigue" data-op-id="{{id}}" class="km-int-roll" title="Roll d20 + agent bonus vs DC {{dc}}"><i class="fas fa-dice-d20" aria-hidden="true"></i> Roll</button>
               {{/if}}{{/unless}}{{/if}}
-              {{#if canRecord}}<button type="button" data-action="recordSecret" data-op-id="{{id}}" class="km-int-roll" title="Record what was uncovered"><i class="fas fa-key" aria-hidden="true"></i> Record secret</button>{{/if}}
+              {{#if canRecord}}<button type="button" data-action="recordSecret" data-op-id="{{id}}" class="km-int-roll" title="{{payoutLabel}}"><i class="{{payoutIcon}}" aria-hidden="true"></i> {{payoutLabel}}</button>{{/if}}
               {{#each outcomes}}
               <button type="button" data-action="setIntrigueOutcome" data-op-id="{{../id}}" data-outcome="{{key}}"
                       class="km-int-outcome {{cls}} {{#if active}}km-int-active{{/if}}" title="{{label}}" {{#unless ../../canIntrigue}}disabled data-locked{{/unless}}>{{label}}</button>

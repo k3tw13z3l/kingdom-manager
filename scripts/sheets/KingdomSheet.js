@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, revealIntel, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, revealIntel, createObstacle, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -983,7 +983,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         id: op.id, label: a?.label ?? op.action, hint: a?.hint, effect: a?.effect,
         catIcon: cat.icon, catLabel: cat.label, target: op.target, agent: op.agent,
         dc: op.dc, turn: op.turn, relation: op.relation, outcome: op.outcome,
-        canRecord: !!(SECRET_KINDS[op.action] && op.targetActor && !op.revealed && ["success", "critSuccess"].includes(op.outcome)),
+        canRecord: !!((SECRET_KINDS[op.action] || OBSTACLE_EFFECTS[op.action]) && op.targetActor && !op.revealed && ["success", "critSuccess"].includes(op.outcome)),
+        payoutLabel: OBSTACLE_EFFECTS[op.action] ? "Cause obstacle" : "Record secret",
+        payoutIcon:  OBSTACLE_EFFECTS[op.action] ? "fas fa-skull-crossbones" : "fas fa-key",
         outcomeLabel: INTRIGUE_OUTCOMES[op.outcome]?.label ?? "",
         outcomes: Object.entries(INTRIGUE_OUTCOMES).map(([key, o]) => ({ key, ...o, active: op.outcome === key })),
       };
@@ -1087,6 +1089,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const target = [tActor?.name, tProv?.name, note].filter(Boolean).join(" · ");
         const agentItem = this.document.items.get(f.agentId.value);
         if (!agentItem) { ui.notifications.warn("An intrigue operation needs an available agent."); return null; }
+        if (OBSTACLE_EFFECTS[f.action.value] && !(f.targetActor.value && f.targetProvince.value)) {
+          ui.notifications.warn("This operation causes an obstacle: choose a target kingdom and province."); return null;
+        }
         return { action: f.action.value, target, agent: agentItem.name, agentId: agentItem.id,
                  targetActor: f.targetActor.value, targetProvince: f.targetProvince.value,
                  dc: f.dcBase.value === "" ? null : Number(f.dcBase.value) + Number(f.dcMod.value || 0), relation: f.relation.value };
@@ -1193,16 +1198,51 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (op.outcome && ["success", "critSuccess"].includes(op.outcome) && op.targetActor) {
       if (op.action === "rescout") await this._requestIntel(op, { mode: "rescout" });
       else if (SECRET_KINDS[op.action]) await this._recordSecret(op.id);
+      else if (OBSTACLE_EFFECTS[op.action]) await this._causeObstacle(op.id);
     }
+  }
+
+  /** Send a payout request to the GM client (or run it directly when this user is the GM). */
+  async _askGM(action, fn, op, params) {
+    // Only the operation id travels: the GM derives target, province and amount from the stored operation.
+    const payload = { sourceId: this.document.id, opId: op.id, userId: game.userId, ...params };
+    if (game.user.isGM) return fn(payload);
+    if (!game.users.activeGM) return ui.notifications.warn("A GM must be connected to resolve this. Use the button on the operation to retry later.");
+    game.socket.emit("module.kingdom-manager", { action, ...payload });
+  }
+
+  /** A successful sabotage operation causes an obstacle in the target province (created by the GM client). */
+  async _causeObstacle(opId) {
+    const op = (this.document.system.intrigue?.ops ?? []).find(o => o.id === opId);
+    const effect = op && OBSTACLE_EFFECTS[op.action];
+    if (!effect || op.revealed) return;
+    const target = game.actors.get(op.targetActor);
+    if (!target || !op.targetProvince) return ui.notifications.warn("An obstacle needs a target kingdom and province.");
+    const variants = obstacleVariants(op.action, this.document.items.get(op.agentId)?.system.unitType);
+    const buildings = effect.building ? knownBuildings(this.document, target, op.targetProvince) : [];
+    if (effect.building && !buildings.length)
+      return ui.notifications.warn("You haven't discovered any building in that province yet — uncover physical assets first.");
+
+    let variant = variants[0]?.id, buildingId = "";
+    if (variants.length > 1 || effect.building) {
+      const esc = foundry.utils.escapeHTML ?? (t => t);
+      const res = await DialogV2.prompt({
+        window: { title: "Cause obstacle" },
+        content: `<p style="font-size:12px;">${esc(op.target)}</p>
+          ${variants.length > 1 ? `<div class="form-group"><label>Obstacle</label><select name="variant">${variants.map(v => `<option value="${v.id}">${OBSTACLE_STAT_LABEL[v.stat]} (${esc(v.name)})</option>`).join("")}</select></div>` : ""}
+          ${effect.building ? `<div class="form-group"><label>Building</label><select name="building">${buildings.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></div>` : ""}`,
+        ok: { label: "Cause", callback: (e, btn) => ({ variant: btn.form.elements.variant?.value ?? variants[0].id, buildingId: btn.form.elements.building?.value ?? "" }) },
+        rejectClose: false
+      });
+      if (!res) return;
+      ({ variant, buildingId } = res);
+    }
+    return this._askGM("createObstacle", createObstacle, op, { variant, buildingId });
   }
 
   /** Ask the GM client to reveal intel (random pick / refresh), so players never see the candidates. */
   async _requestIntel(op, params) {
-    // Only the operation id travels: the GM derives target, province and amount from the stored operation.
-    const payload = { sourceId: this.document.id, opId: op.id, userId: game.userId, ...params };
-    if (game.user.isGM) return revealIntel(payload);
-    if (!game.users.activeGM) return ui.notifications.warn("A GM must be connected to reveal intel. Use the Record secret / roll again later.");
-    game.socket.emit("module.kingdom-manager", { action: "revealIntel", ...payload });
+    return this._askGM("revealIntel", revealIntel, op, params);
   }
 
   async _recordSecret(opId) {
@@ -1239,7 +1279,10 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this._updateActor({ "system.intrigue.secrets": secrets });
   }
 
-  static async _km_recordSecret(event, target) { return this._recordSecret(target.dataset.opId); }
+  static async _km_recordSecret(event, target) {
+    const op = (this.document.system.intrigue?.ops ?? []).find(o => o.id === target.dataset.opId);
+    return OBSTACLE_EFFECTS[op?.action] ? this._causeObstacle(op.id) : this._recordSecret(target.dataset.opId);
+  }
 
   static async _km_removeSecret(event, target) {
     const secrets = (this.document.system.intrigue?.secrets ?? []).filter(x => x.id !== target.dataset.secretId);

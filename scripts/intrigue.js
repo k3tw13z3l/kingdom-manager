@@ -35,8 +35,8 @@ export const INTRIGUE_ACTIONS = [
     hint: "DC + Province Social bonus", effect: "Cause a Social (Despair) obstacle 1d4" },
   { key: "sabotage-bldg", agentTypes: ["spy"], terms: [],  cat: "sabotage", label: "Sabotage building", agents: "Spy",
     hint: "DC +2/level of building (destroy: DC +4 +2/level)", effect: "Cause an Upkeep obstacle on the building 1d4, or destroy a physical asset" },
-  { key: "end-of-world", agentTypes: ["prophet"], terms: [{ scope: "province", stat: "magic" }],   cat: "sabotage", label: "Preach end of the world", agents: "Prophet (Sage)",
-    hint: "DC + Province Magic bonus", effect: "Cause a Magic (Despair) obstacle 1d4, or Magic (Ignorance) 1d4 (Sage)" },
+  { key: "end-of-world", agentTypes: ["prophet", "sage"], terms: [{ scope: "province", stat: "magic" }],   cat: "sabotage", label: "Preach end of the world", agents: "Prophet, Sage",
+    hint: "DC + Province Magic bonus", effect: "Prophet: cause a Social (Despair) obstacle 1d4 · Sage: cause a Magic (Ignorance) obstacle 1d4" },
 
   { key: "influence", agentTypes: ["diplomat"], terms: [],      cat: "diplomacy", label: "Influence (relationship)", agents: "Diplomat",
     hint: "Base domain DC",
@@ -218,6 +218,20 @@ export function snapshotSummary(snap = {}) {
 }
 
 /**
+ * Shared GM-side check for paying out an operation: it must exist, have succeeded, not be paid out yet, and the
+ * requesting user needs Observer on the source and Limited on the target. Returns { source, op, target, user } or null.
+ */
+function authorizeOp({ sourceId, opId, userId }) {
+  const source = game.actors.get(sourceId);
+  const op = source?.system.intrigue?.ops.find(o => o.id === opId);
+  const target = op ? game.actors.get(op.targetActor) : null;
+  if (!target || op.revealed || !["success", "critSuccess"].includes(op.outcome)) return null;
+  const user = game.users.get(userId);
+  if (!user?.isGM && !(source.testUserPermission(user, "OBSERVER") && target.testUserPermission(user, "LIMITED"))) return null;
+  return { source, op, target, user };
+}
+
+/**
  * GM-side: pay out the intel of a successful operation. Runs on the GM's client so the picker never sees the
  * candidates. Everything is derived from the operation stored on the source kingdom — target, province, number
  * of items (2 + the agent's bonus) and the allowed kind — so a client can only ask for what its operation earned,
@@ -227,12 +241,9 @@ export function snapshotSummary(snap = {}) {
  * in place (a vanished item is marked as gone).
  */
 export async function revealIntel({ sourceId, opId, mode, kind = "", userId = null }) {
-  const source = game.actors.get(sourceId);
-  const op = source?.system.intrigue?.ops.find(o => o.id === opId);
-  const target = op ? game.actors.get(op.targetActor) : null;
-  if (!target || op.revealed || !["success", "critSuccess"].includes(op.outcome)) return;
-  const user = game.users.get(userId);
-  if (!user?.isGM && !(source.testUserPermission(user, "OBSERVER") && target.testUserPermission(user, "LIMITED"))) return;
+  const auth = authorizeOp({ sourceId, opId, userId });
+  if (!auth) return;
+  const { source, op, target, user } = auth;
   if (mode === "discover" ? !(SECRET_KINDS[op.action]?.includes(kind) && PICK_KINDS[kind]) : op.action !== "rescout") return;
 
   const provinceId = op.targetProvince ?? "";
@@ -315,4 +326,76 @@ export function buildSecretGroups(items, { showDomain = true, canRemove = false 
       .sort((a, b) => (a === "Whole domain" ? -1 : b === "Whole domain" ? 1 : byName(a, b)))
       .map(name => ({ name, rows: domains.get(domainName).get(name).sort((a, b) => b.order - a.order) })),
   }));
+}
+
+/**
+ * Operations that cause an obstacle on the target. Variants are picked by the agent's unit type where the rules
+ * tie the effect to it, otherwise by the player. `building: true` = the obstacle blocks one known building.
+ */
+export const OBSTACLE_EFFECTS = {
+  "foment-unrest": { variants: () => [
+    { id: "disorder", stat: "military", name: "Disorder" },
+    { id: "uprising", stat: "military", name: "Uprising" }] },
+  "crime-spree": { variants: type => type === "merchant"
+    ? [{ id: "poverty", stat: "wealth", name: "Poverty" }]
+    : [{ id: "corruption", stat: "social", name: "Corruption" }] },
+  "rumour": { variants: () => [{ id: "despair", stat: "social", name: "Despair" }] },
+  "end-of-world": { variants: type => type === "sage"
+    ? [{ id: "ignorance", stat: "magic", name: "Ignorance" }]
+    : [{ id: "despair", stat: "social", name: "Despair" }] },
+  "sabotage-bldg": { building: true, variants: () => [{ id: "upkeep", stat: "social", name: "Upkeep" }] },
+};
+
+export function obstacleVariants(actionKey, agentType) {
+  return OBSTACLE_EFFECTS[actionKey]?.variants(agentType) ?? [];
+}
+
+/** Buildings of `target` this kingdom has discovered (random-pick intel), in the given province. */
+export function knownBuildings(source, target, provinceId) {
+  const ids = new Set((source.system.intrigue?.secrets ?? [])
+    .filter(x => x.targetActor === target.id && x.itemId).map(x => x.itemId));
+  return target.items.filter(i => ids.has(i.id) && i.system.assetType === "asset" && i.system.buildState?.active
+    && (!provinceId || i.system.provinceId === provinceId)).map(i => ({ id: i.id, name: i.name }));
+}
+
+export const OBSTACLE_STAT_LABEL = { military: "Military", wealth: "Wealth", social: "Social", magic: "Magic" };
+
+/**
+ * GM-side: create the obstacle a successful sabotage operation causes on the target kingdom, in the target
+ * province. Score is 1d4. The target's log records that it appeared, not who caused it.
+ */
+export async function createObstacle({ sourceId, opId, variant, buildingId = "", userId = null }) {
+  const auth = authorizeOp({ sourceId, opId, userId });
+  if (!auth) return;
+  const { source, op, target, user } = auth;
+  const effect = OBSTACLE_EFFECTS[op.action];
+  const notify = text => user.id === game.userId ? ui.notifications.info(text)
+    : game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
+  if (!effect) return;
+
+  const agentType = source.items.get(op.agentId)?.system.unitType;
+  const v = effect.variants(agentType).find(x => x.id === variant);
+  const province = target.items.get(op.targetProvince);
+  if (!v || !province) return notify("This operation needs a target province.");
+  let blocked = null;
+  if (effect.building) {
+    blocked = knownBuildings(source, target, op.targetProvince).find(b => b.id === buildingId);
+    if (!blocked) return notify("Choose a building you have discovered in that province.");
+  }
+
+  const score = (await new Roll("1d4").evaluate()).total;
+  const label = `${OBSTACLE_STAT_LABEL[v.stat]} (${v.name})`;
+  await target.createEmbeddedDocuments("Item", [{
+    name: blocked ? `${v.name}: ${blocked.name}` : label, type: "kingdom-manager.asset",
+    system: { assetType: "obstacle", provinceId: province.id, location: province.name,
+      obstacleScore: score, obstacleStat: v.stat, blockedAssetId: blocked?.id ?? "" },
+  }]);
+  const tt = target.system.turn;
+  await target.update({ "system.turn.log": [...(tt.log ?? []),
+    `[T${tt.number}${tt.label ? `|${tt.label}` : ""}] ${blocked ? `${v.name} obstacle on ${blocked.name}` : `${label} obstacle`} appeared in ${province.name} (score ${score}).`] });
+
+  const ops = foundry.utils.deepClone(source.system.intrigue.ops);
+  ops.find(o => o.id === opId).revealed = true;
+  await source.update({ "system.intrigue.ops": ops });
+  notify(`Your agents caused a ${blocked ? `${v.name} obstacle on ${blocked.name}` : label + " obstacle"} in ${province.name} (score ${score}).`);
 }
