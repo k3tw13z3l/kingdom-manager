@@ -237,7 +237,8 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     ];
     const statDefs = isProvince ? allStatDefs.slice(0, 3) : allStatDefs;
 
-    // For obstacles: list blockable assets/units in same province
+    // For obstacles: any active asset/unit of the domain can be blocked, e.g. a captured agent abroad.
+    // Those in the obstacle's own province come first.
     let blockableOptions = [];
     if (isObstacle && this.item.parent) {
       const provinceId = sys.provinceId;
@@ -252,11 +253,14 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           if (i.type !== "kingdom-manager.asset") return false;
           if (!["asset","unit"].includes(i.system.assetType)) return false;
           if (!i.system.buildState?.active) return false;
-          // Match by provinceId OR by location matching province name
-          return i.system.provinceId === provinceId
-            || (provinceName && i.system.location === provinceName);
+          return true;
         })
-        .map(i => ({ value: i.id, label: `${i.name} (${i.system.assetType})` }));
+        .map(i => {
+          const here = (provinceId && i.system.provinceId === provinceId) || (provinceName && i.system.location === provinceName);
+          const where = i.system.location ? `, ${i.system.location}` : "";
+          return { here, value: i.id, label: `${i.name} (${i.system.assetType}${where})` };
+        })
+        .sort((a, b) => Number(b.here) - Number(a.here));
     }
 
     const experienceOptions = [

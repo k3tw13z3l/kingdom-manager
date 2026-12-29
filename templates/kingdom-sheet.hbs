@@ -376,39 +376,7 @@
 
         {{! Obstacles — shown after all province asset blocks }}
         {{#each obstacles}}
-        <div class="km-obstacle-row" data-item-id="{{id}}">
-          <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
-          <span class="km-obstacle-name">{{name}} <span class="km-obstacle-province">({{provinceName}})</span></span>
-          <div class="km-obstacle-score">
-            <span class="km-obstacle-badge">Level {{system.obstacleLevel}}</span>
-            <span class="km-obstacle-dc">DC {{dc}}</span>
-            <span class="km-obstacle-stat">{{capitalize stat}} +{{bonus}}</span>
-            {{#if blockedAssetName}}
-            <span class="km-obstacle-upkeep km-obstacle-blocked" title="Blocks this asset while level &gt; 0">
-              <i class="fas fa-ban" aria-hidden="true"></i> {{blockedAssetName}}
-            </span>
-            {{else}}
-            <span class="km-obstacle-upkeep" title="Upkeep drain per turn (all stats)">-{{upkeepDrain}} all/turn</span>
-            {{/if}}
-          </div>
-          {{#if canRoll}}
-          <span role="button" tabindex="0" data-km-action="resolveObstacle" data-item-id="{{id}}" class="km-btn-xs km-btn-danger">
-            <i class="fas fa-dice-d20"></i> Resolve
-          </span>
-          {{/if}}
-          {{#if system.description}}
-          <span class="km-desc-toggle" data-target="desc-{{id}}" title="Toggle description">
-            <i class="fas fa-chevron-down" aria-hidden="true"></i>
-          </span>
-          {{/if}}
-          {{#if isGM}}<div class="km-asset-actions">
-            <button type="button" data-action="editItem"   data-item-id="{{id}}"><i class="fas fa-edit" aria-hidden="true"></i></button>
-            <button type="button" data-action="deleteItem" data-item-id="{{id}}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-          </div>{{/if}}
-        </div>
-        {{#if system.description}}
-        <div class="km-asset-desc" id="desc-{{id}}">{{system.description}}</div>
-        {{/if}}
+        {{> km-obstacle-row this}}
         {{/each}}
 
         {{! Orphaned WIP items — no province assigned}}
@@ -432,6 +400,12 @@
       {{! ── Units ── }}
       <section class="km-card km-units">
         <div class="km-card-label"><i class="fas fa-sword" aria-hidden="true"></i> Units &amp; upkeep</div>
+        {{#if looseObstacles.length}}
+        <div class="km-wip-title"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Obstacles outside the domain</div>
+        {{#each looseObstacles}}
+        {{> km-obstacle-row this}}
+        {{/each}}
+        {{/if}}
         {{#each wipUnits}}
         <div class="km-asset-row km-asset-wip" data-item-id="{{id}}">
           <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}</span>

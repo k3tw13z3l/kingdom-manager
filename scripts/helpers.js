@@ -83,6 +83,41 @@ export function registerHelpers() {
   // Reverse index helper for log (log is reversed for display, so index needs inverting)
   Handlebars.registerHelper("reverseIndex", (idx, len) => len - 1 - idx);
 
+  // One obstacle row (province lists and the "outside the domain" list). Context: buildObstacleRow in KingdomSheet.js.
+  Handlebars.registerPartial("km-obstacle-row", `<div class="km-obstacle-row" data-item-id="{{id}}">
+  <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+  <span class="km-obstacle-name">{{name}} <span class="km-obstacle-province">({{provinceName}})</span></span>
+  <div class="km-obstacle-score">
+    <span class="km-obstacle-badge">Level {{system.obstacleLevel}}</span>
+    <span class="km-obstacle-dc">DC {{dc}}</span>
+    <span class="km-obstacle-stat">{{capitalize stat}} +{{bonus}}</span>
+    {{#if blockedAssetName}}
+    <span class="km-obstacle-upkeep km-obstacle-blocked" title="Blocks this asset while level &gt; 0">
+      <i class="fas fa-ban" aria-hidden="true"></i> {{blockedAssetName}}{{#if blockedAssetWhere}} ({{blockedAssetWhere}}){{/if}}
+    </span>
+    {{else}}
+    <span class="km-obstacle-upkeep" title="Upkeep drain per turn (all stats)">-{{upkeepDrain}} all/turn</span>
+    {{/if}}
+  </div>
+  {{#if canRoll}}
+  <span role="button" tabindex="0" data-km-action="resolveObstacle" data-item-id="{{id}}" class="km-btn-xs km-btn-danger">
+    <i class="fas fa-dice-d20"></i> Resolve
+  </span>
+  {{/if}}
+  {{#if system.description}}
+  <span class="km-desc-toggle" data-target="desc-{{id}}" title="Toggle description">
+    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+  </span>
+  {{/if}}
+  {{#if isGM}}<div class="km-asset-actions">
+    <button type="button" data-action="editItem"   data-item-id="{{id}}"><i class="fas fa-edit" aria-hidden="true"></i></button>
+    <button type="button" data-action="deleteItem" data-item-id="{{id}}"><i class="fas fa-trash" aria-hidden="true"></i></button>
+  </div>{{/if}}
+</div>
+{{#if system.description}}
+<div class="km-asset-desc" id="desc-{{id}}">{{system.description}}</div>
+{{/if}}`);
+
   // Shared partial: WIP build/claim/upgrade check rows + activate button.
   // Context must provide: id, checks, canRoll, isGM, system.skipChecks,
   //                       activateIcon (full FA class), activateLabel, passedLabel.

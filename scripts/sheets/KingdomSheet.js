@@ -699,6 +699,11 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     try { provinces = buildProvinceData(items, state, blockedIds, itemIndex); } catch(e) { console.error("KM | buildProvinceData error:", e); }
     try { units     = buildUnitData(items, state, state.garrisonedUnitIds ?? new Set(), blockedIds, itemIndex); } catch(e) { console.error("KM | buildUnitData error:", e); }
     const obstacles = provinces.flatMap(p => p.obstacles);
+    // Obstacles that belong to none of the domain's provinces: e.g. a captured agent held abroad
+    const provinceIds = new Set(items.filter(i => i.type === "kingdom-manager.asset" && i.system.assetType === "province").map(i => i.id));
+    const looseObstacles = items
+      .filter(i => i.type === "kingdom-manager.asset" && i.system.assetType === "obstacle" && !provinceIds.has(i.system.provinceId))
+      .map(i => buildObstacleRow(i, state, itemIndex.byId, i.system.location || "outside the domain"));
     for (const r of rulers) {
       r.canRollCheck = domainTurnsLeft > 0 || (r.hasPersonalTurn && !r.personalTurnUsed);
     }
@@ -721,11 +726,11 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       checks: (i.system.buildState?.checks ?? []).map(c => ({ ...c, buildBonus: state.buildBonus[c.stat] ?? 0 })),
       activateIcon: "fas fa-drum", activateLabel: "Muster unit", passedLabel: "Passed",
     }));
-    const orphanedWip = unplacedWip.filter(i => i.system.assetType !== "unit")
+    const orphanedWip = unplacedWip.filter(i => !["unit", "obstacle"].includes(i.system.assetType))
       .map(i => ({ id: i.id, name: i.name, system: i.system, isGM }));
 
     return {
-      ...ctx, actor, system: sys, state, provinces, units, wipUnits, rulers, orphanedWip, obstacles,
+      ...ctx, actor, system: sys, state, provinces, units, wipUnits, rulers, orphanedWip, obstacles, looseObstacles,
       atrocityPenalty: sys.atrocity > 0 ? 2 + Math.floor(sys.atrocity / 4) : 0,
       canRoll, isGM,
       // Anyone who sees the full sheet (Observer or better) may direct intrigue as a domain action
@@ -774,10 +779,11 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const assetType  = item.system?.assetType;
     let   provinceId = "";
-    // A unit dropped on the Units & upkeep card joins the kingdom without a province (agents abroad, mustered forces)
+    // A unit or obstacle dropped on the Units & upkeep card joins the kingdom without a province
+    // (agents abroad, mustered forces, an obstacle outside the domain's own provinces)
     const onUnitsCard = !!event.target.closest(".km-units");
 
-    if (assetType !== "province" && !(assetType === "unit" && onUnitsCard)) {
+    if (assetType !== "province" && !(["unit", "obstacle"].includes(assetType) && onUnitsCard)) {
       provinceId = event.target.closest("[data-province-id]")?.dataset.provinceId ?? "";
       if (!provinceId) {
         const provs = this.document.items.filter(i => i.type === "kingdom-manager.asset" && i.system.assetType === "province");
@@ -1740,7 +1746,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // Match by provinceId or by location matching the obstacle's province name
     const obstacleProvinceId   = item.system.provinceId;
     const obstacleProvince     = this.document.items.get(obstacleProvinceId);
-    const obstacleProvinceName = obstacleProvince?.name ?? "";
+    const obstacleProvinceName = obstacleProvince?.name ?? item.system.location ?? "";
 
     // A typed obstacle (Corruption, Uprising …) is resolved by units of the matching type; asset blockers by the checked stat.
     // A garrisoned army unit also quenches Disorder, but only in the province of the garrison it sits in.
@@ -1856,6 +1862,21 @@ function buildRatingDisplay(state) {
 function featureView(system, garrisoned) {
   const f = unitFeatureInfo(system, garrisoned);
   return { hasFeature: !!f, featureLabel: f?.label ?? "", featureStat: f?.stat ?? "", featureBonus: f?.bonus ?? 0 };
+}
+
+/** Template data for one obstacle row (shared by the province lists and the "outside the domain" list). */
+function buildObstacleRow(i, state, byId, provinceName) {
+  const blockedAsset = i.system.blockedAssetId ? byId.get(i.system.blockedAssetId) : null;
+  return {
+    id: i.id, name: i.name, system: i.system,
+    dc: i.system.obstacleDC, bonus: state.buildBonus[i.system.obstacleStat] ?? 0,
+    stat: i.system.obstacleStat,
+    upkeepDrain: blockedAsset ? null : Math.ceil((i.system.obstacleLevel ?? 0) / 2),
+    blockedAssetName: blockedAsset?.name ?? null,
+    blockedAssetWhere: blockedAsset?.system.location ?? "",
+    isGM: state._isGM, canRoll: state._canRoll,
+    provinceName,
+  };
 }
 
 function buildItemIndex(items) {
@@ -1977,18 +1998,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
 
     const obstacles = provItems
       .filter(i => i.system.assetType === "obstacle")
-      .map(i => {
-        const blockedAsset = i.system.blockedAssetId ? byId.get(i.system.blockedAssetId) : null;
-        return {
-          id: i.id, name: i.name, system: i.system,
-          dc: i.system.obstacleDC, bonus: state.buildBonus[i.system.obstacleStat] ?? 0,
-          stat: i.system.obstacleStat,
-          upkeepDrain: blockedAsset ? null : Math.ceil((i.system.obstacleLevel ?? 0) / 2),
-          blockedAssetName: blockedAsset?.name ?? null,
-          isGM: state._isGM, canRoll: state._canRoll,
-          provinceName: prov.name,
-        };
-      });
+      .map(i => buildObstacleRow(i, state, byId, prov.name));
 
     // Units stationed here: those indexed by location name + those by provinceId with no location set
     const stationedUnits = [

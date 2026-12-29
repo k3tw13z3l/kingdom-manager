@@ -35,7 +35,7 @@ export const INTRIGUE_ACTIONS = [
   { key: "rumour", scope: "province", agentTypes: ["spy", "diplomat"], defaultStat: "social", terms: [],         cat: "sabotage", label: "Spread rumour or scandal", agents: "Spy, Diplomat",
     hint: "DC + Province Social bonus", effect: "Cause a Social (Despair) obstacle 1d4" },
   { key: "sabotage-bldg", scope: "province", agentTypes: ["spy"], defaultStat: "none", terms: [],  cat: "sabotage", label: "Sabotage building", agents: "Spy",
-    hint: "DC +2/level of building (destroy: DC +4 +2/level)", effect: "Cause an Upkeep obstacle on the building 1d4, or destroy a physical asset" },
+    hint: "DC 12 + the building's contribution, upkeep and level (destroy: +4)", effect: "Cause an Upkeep obstacle on the building 1d4, or destroy a physical asset" },
   { key: "end-of-world", scope: "province", agentTypes: ["prophet", "sage"], defaultStat: "magic", terms: [],   cat: "sabotage", label: "Preach end of the world", agents: "Prophet, Sage",
     hint: "DC + Province Magic bonus", effect: "Prophet: cause a Social (Despair) obstacle 1d4 · Sage: cause a Magic (Ignorance) obstacle 1d4" },
 
@@ -84,6 +84,9 @@ function provinceBonus(prov, stat) {
  * feature bonus is added; for a province target only units stationed in that province count.
  * Returns { total, parts: [[label, value], ...] }.
  */
+/** Sum of the absolute values of a stats/upkeep object (null entries count as 0). */
+const sumAbs = o => Object.values(o ?? {}).reduce((n, v) => n + Math.abs(Number(v) || 0), 0);
+
 export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType = null, stateCache = null, targetItemId = "") {
   const action = intrigueAction(actionKey);
   // The dialog recomputes on every input; pass a Map to compute each target's state only once.
@@ -93,22 +96,24 @@ export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType 
   const bonus  = (scope, st) => (scope === "province" && prov) ? provinceBonus(prov, st) : state.buildBonus[st] ?? 0;
   const where  = prov ? prov.name : "domain";
 
-  const parts = [["Base", 12], [`${where} Social`, bonus(prov ? "province" : "domain", "social")]];
+  // Sabotaging a chosen building: DC = 12 + everything it contributes and costs (stats, upkeep) + its level
+  const bldg = (actionKey === "sabotage-bldg" && targetItemId) ? actor.items.get(targetItemId) : null;
+  const sabotage = bldg?.system.assetType === "asset" ? bldg : null;
+  const parts = sabotage
+    ? [["Base", 12], [`${sabotage.name} contribution`, sumAbs(sabotage.system.stats)], [`${sabotage.name} upkeep`, sumAbs(sabotage.system.upkeep)],
+       [`${sabotage.name} level`, sabotage.system.level ?? 1]]
+    : actionKey === "sabotage-bldg" ? [["Base", 12]]   // no Social bonus; the building's own weight is added once one is chosen
+    : [["Base", 12], [`${where} Social`, bonus(prov ? "province" : "domain", "social")]];
   const pen = atrocityPenalty(actor);
   if (pen) parts.push(["Atrocity", -pen]);
 
   // The chosen relevant stat applies to every operation: the province's bonus if a province is targeted, else the domain's.
-  const extra = (stat && stat !== "none") ? [{ scope: "auto", stat }] : [];
+  const extra = (stat && stat !== "none" && !sabotage) ? [{ scope: "auto", stat }] : [];
   for (const t of [...extra, ...(action?.terms ?? [])]) {
     const st    = t.stat;
     const scope = t.scope === "auto" ? (prov ? "province" : "domain") : t.scope;
     if (scope === "province" && !prov) { parts.push([`${STAT_NAMES[st]} (select a province)`, 0]); continue; }
     parts.push([`${scope === "province" ? prov.name : "domain"} ${STAT_NAMES[st]}`, bonus(scope, st)]);
-  }
-  // Sabotaging a building: +2 per building level (destroying it, +4 on top, goes in the manual modifier)
-  if (actionKey === "sabotage-bldg" && targetItemId) {
-    const b = actor.items.get(targetItemId);
-    if (b?.system.assetType === "asset") parts.push([`${b.name} level ${b.system.level}`, 2 * (b.system.level ?? 1)]);
   }
   if (agentType) {
     const provName = prov?.name?.trim().toLowerCase();
