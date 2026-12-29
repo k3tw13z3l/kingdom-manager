@@ -1021,8 +1021,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         <select name="targetActor"><option value="">— other / manual —</option>${targets.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></div>
       <div class="form-group"><label>Target province</label>
         <select name="targetProvince"><option value="">— whole domain —</option></select></div>
-      <div class="form-group"><label>Relevant stat (secrets)</label>
-        <select name="stat"><option value="military">Military</option><option value="wealth">Wealth</option><option value="social">Social</option><option value="magic">Magic</option></select></div>
+      <div class="form-group"><label>Relevant stat (adds the target's bonus to the DC)</label>
+        <select name="stat"><option value="none">None</option><option value="military">Military</option><option value="wealth">Wealth</option><option value="social">Social</option><option value="magic">Magic</option></select></div>
       <div class="form-group"><label>Target (discovered units / assets)</label>
         <select name="targetItem"><option value="">— none / other —</option></select></div>
       <div class="form-group"><label>Note (NPC, place, other)</label><input type="text" name="target" /></div>
@@ -1088,7 +1088,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           fromTarget();
         });
         for (const n of ["targetProvince", "stat", "agentId"]) q(n).addEventListener("change", fromTarget);
-        sel.addEventListener("change", fromTarget);
+        // Each operation suggests the stat its rules name (e.g. crime spree → Wealth); it can be overridden
+        sel.addEventListener("change", () => { q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none"; fromTarget(); });
+        q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none";
         refreshAgents();
         base.addEventListener("input", () => { brk.textContent = ""; calc(); });
         mod.addEventListener("input", calc);

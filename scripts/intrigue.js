@@ -8,40 +8,40 @@ export const INTRIGUE_CATEGORIES = {
 
 /** hint = how the DC is built (the target domain/province's bonuses, plus enemy assets that influence it); agents = who may attempt it; effect = what a success yields (shown as help text) */
 export const INTRIGUE_ACTIONS = [
-  { key: "minor-secrets", agentTypes: ["spy", "diplomat", "merchant"], terms: [],  cat: "espionage", label: "Minor secrets (domain/province)", agents: "Spy",
+  { key: "minor-secrets", agentTypes: ["spy", "diplomat", "merchant"], defaultStat: "none", terms: [],  cat: "espionage", label: "Minor secrets (domain/province)", agents: "Spy",
     hint: "DC +0",
     effect: "One of: embassies/treaties/allies (Diplomat) · list 2+spy bonus unknown physical assets · list 2+spy bonus unknown resource assets (Merchant, Diplomat) · minor trade secret +1 treasury (Merchant, Diplomat)" },
-  { key: "rescout",        cat: "espionage", agentTypes: ["spy"], terms: [], label: "Rescout (refresh known intel)", agents: "Spy",
+  { key: "rescout",        cat: "espionage", agentTypes: ["spy"], defaultStat: "none", terms: [], label: "Rescout (refresh known intel)", agents: "Spy",
     hint: "DC +0",
     effect: "Success refreshes up to 2+spy bonus of the items you already know about in the target (oldest first)" },
-  { key: "major-secrets", agentTypes: ["spy"], terms: [{ scope: "auto", stat: "*" }],  cat: "espionage", label: "Major secrets (domain/province)", agents: "Spy",
+  { key: "major-secrets", agentTypes: ["spy"], defaultStat: "military", terms: [],  cat: "espionage", label: "Major secrets (domain/province)", agents: "Spy",
     hint: "DC + relevant Mi/We/So/Ma domain/province bonus",
     effect: "One of: list 2+spy bonus army units · list 2+spy bonus custom assets / Mebhaighl sources · domain modifiers · trade secret +1d4 treasury" },
-  { key: "vital-secrets", agentTypes: ["spy"], terms: [{ scope: "auto", stat: "*" }],  cat: "espionage", label: "Vital secrets (domain/province)", agents: "Spy",
+  { key: "vital-secrets", agentTypes: ["spy"], defaultStat: "military", terms: [],  cat: "espionage", label: "Vital secrets (domain/province)", agents: "Spy",
     hint: "As major secrets, with disadvantage",
     effect: "One of: secret ways into fortifications (reduces fortification effectiveness in warfare) · level and magic items of rulers · major trade secret +1d6 treasury" },
 
-  { key: "sap-morale", agentTypes: ["spy"], terms: [{ scope: "province", stat: "military" }],     cat: "sabotage", label: "Sap morale (enemy unit)", agents: "Spy, Assassin",
+  { key: "sap-morale", agentTypes: ["spy"], defaultStat: "military", terms: [],     cat: "sabotage", label: "Sap morale (enemy unit)", agents: "Spy, Assassin",
     hint: "DC + Province Military bonus", effect: "-2 on the unit's morale checks" },
-  { key: "desertion", agentTypes: ["spy"], terms: [{ scope: "domain", stat: "military" }],      cat: "sabotage", label: "Desertion (enemy unit)", agents: "Spy, Assassin",
+  { key: "desertion", agentTypes: ["spy"], defaultStat: "military", terms: [],      cat: "sabotage", label: "Desertion (enemy unit)", agents: "Spy, Assassin",
     hint: "DC + Domain Military bonus", effect: "The unit disbands" },
-  { key: "switch-side", agentTypes: ["spy"], terms: [{ scope: "domain", stat: "military" }, { scope: "province", stat: "wealth" }],    cat: "sabotage", label: "Switch side (enemy unit)", agents: "Spy, Assassin",
+  { key: "switch-side", agentTypes: ["spy"], defaultStat: "military", terms: [{ scope: "province", stat: "wealth" }],    cat: "sabotage", label: "Switch side (enemy unit)", agents: "Spy, Assassin",
     hint: "DC + Domain Military bonus + Province Wealth bonus", effect: "The unit switches sides" },
-  { key: "foment-unrest", agentTypes: ["spy", "diplomat"], terms: [{ scope: "province", stat: "military" }],  cat: "sabotage", label: "Foment unrest", agents: "Spy, Diplomat",
+  { key: "foment-unrest", agentTypes: ["spy", "diplomat"], defaultStat: "military", terms: [],  cat: "sabotage", label: "Foment unrest", agents: "Spy, Diplomat",
     hint: "DC + Province Military bonus", effect: "Cause a Military (Disorder) or (Uprising) obstacle, 1d4" },
-  { key: "crime-spree", agentTypes: ["spy", "merchant"], terms: [{ scope: "province", stat: "wealth" }],    cat: "sabotage", label: "Organise crime spree", agents: "Spy (Magistrate / Merchant)",
+  { key: "crime-spree", agentTypes: ["spy", "merchant"], defaultStat: "wealth", terms: [],    cat: "sabotage", label: "Organise crime spree", agents: "Spy (Magistrate / Merchant)",
     hint: "DC + Province Wealth bonus", effect: "Cause a Social (Corruption) obstacle 1d4 (Magistrate) or Wealth (Poverty) obstacle 1d4 (Merchant)" },
-  { key: "rumour", agentTypes: ["spy", "diplomat"], terms: [{ scope: "province", stat: "social" }],         cat: "sabotage", label: "Spread rumour or scandal", agents: "Spy, Diplomat",
+  { key: "rumour", agentTypes: ["spy", "diplomat"], defaultStat: "social", terms: [],         cat: "sabotage", label: "Spread rumour or scandal", agents: "Spy, Diplomat",
     hint: "DC + Province Social bonus", effect: "Cause a Social (Despair) obstacle 1d4" },
-  { key: "sabotage-bldg", agentTypes: ["spy"], terms: [],  cat: "sabotage", label: "Sabotage building", agents: "Spy",
+  { key: "sabotage-bldg", agentTypes: ["spy"], defaultStat: "none", terms: [],  cat: "sabotage", label: "Sabotage building", agents: "Spy",
     hint: "DC +2/level of building (destroy: DC +4 +2/level)", effect: "Cause an Upkeep obstacle on the building 1d4, or destroy a physical asset" },
-  { key: "end-of-world", agentTypes: ["prophet", "sage"], terms: [{ scope: "province", stat: "magic" }],   cat: "sabotage", label: "Preach end of the world", agents: "Prophet, Sage",
+  { key: "end-of-world", agentTypes: ["prophet", "sage"], defaultStat: "magic", terms: [],   cat: "sabotage", label: "Preach end of the world", agents: "Prophet, Sage",
     hint: "DC + Province Magic bonus", effect: "Prophet: cause a Social (Despair) obstacle 1d4 · Sage: cause a Magic (Ignorance) obstacle 1d4" },
 
-  { key: "influence", agentTypes: ["diplomat"], terms: [],      cat: "diplomacy", label: "Influence (relationship)", agents: "Diplomat",
+  { key: "influence", agentTypes: ["diplomat"], defaultStat: "none", terms: [],      cat: "diplomacy", label: "Influence (relationship)", agents: "Diplomat",
     hint: "Base domain DC",
     effect: "Crit success: relation +2 · Success: +1 · Failure: unchanged · Crit failure: -1" },
-  { key: "trade-deal", agentTypes: ["diplomat", "merchant"], terms: [],     cat: "diplomacy", label: "Broker a trade deal", agents: "Diplomat, Merchant",
+  { key: "trade-deal", agentTypes: ["diplomat", "merchant"], defaultStat: "none", terms: [],     cat: "diplomacy", label: "Broker a trade deal", agents: "Diplomat, Merchant",
     hint: "Base domain DC",
     effect: "Crit success: +1d4+1 treasury · Success: +2 · Failure: nothing · Crit failure: -1d4 (might cause atrocity)" },
 ];
@@ -96,8 +96,10 @@ export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType 
   const pen = atrocityPenalty(actor);
   if (pen) parts.push(["Atrocity", -pen]);
 
-  for (const t of action?.terms ?? []) {
-    const st    = t.stat === "*" ? stat : t.stat;
+  // The chosen relevant stat applies to every operation: the province's bonus if a province is targeted, else the domain's.
+  const extra = (stat && stat !== "none") ? [{ scope: "auto", stat }] : [];
+  for (const t of [...extra, ...(action?.terms ?? [])]) {
+    const st    = t.stat;
     const scope = t.scope === "auto" ? (prov ? "province" : "domain") : t.scope;
     if (scope === "province" && !prov) { parts.push([`${STAT_NAMES[st]} (select a province)`, 0]); continue; }
     parts.push([`${scope === "province" ? prov.name : "domain"} ${STAT_NAMES[st]}`, bonus(scope, st)]);
