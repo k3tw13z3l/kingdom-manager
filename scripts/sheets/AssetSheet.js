@@ -1,6 +1,6 @@
 // scripts/sheets/AssetSheet.js
 
-import { TERRAIN_TYPES, ASSET_TYPES, OBSTACLE_STATS, STATS } from "../models/AssetItem.js";
+import { TERRAIN_TYPES, ASSET_TYPES, OBSTACLE_STATS, STATS, EXP_LEVEL } from "../models/AssetItem.js";
 
 const { ItemSheetV2 }               = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -54,6 +54,7 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         data.system.stats = data.system.stats ?? {};
         data.system.stats.wealth = tier + (EXP_WEALTH[experience] ?? 0);
         data.system.stats.social = socialCost > 0 ? socialCost : null;
+        if (changingExp) data.system.level = EXP_LEVEL[experience] ?? 1;
       }
     }
 

@@ -149,9 +149,9 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
         if (!garrisonedUnitMap.has(item.id)) addStats(upkeep, d.stats, /* abs */ true);
         if (prov) prov.units.push(item);
       } else if (d.isObstacle) {
-        // Obstacle drains ceil(score/2) from all stats ONLY if not blocking a specific asset
+        // Obstacle drains ceil(level/2) from all stats ONLY if not blocking a specific asset
         if (!d.blockedAssetId) {
-          const drain = Math.ceil((d.obstacleScore ?? 0) / 2);
+          const drain = Math.ceil((d.obstacleLevel ?? 0) / 2);
           for (const stat of STATS) upkeep[stat] += drain;
         }
       } else if (d.buildState?.active || d.assetType === "resource") {   // resources are never built: always in effect
@@ -208,7 +208,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
     for (const item of items) {
       if (item.type !== "kingdom-manager.asset") continue;
       if (item.system.assetType !== "obstacle") continue;
-      if ((item.system.obstacleScore ?? 0) > 0 && item.system.blockedAssetId)
+      if ((item.system.obstacleLevel ?? 0) > 0 && item.system.blockedAssetId)
         blockedIds.add(item.system.blockedAssetId);
     }
     return blockedIds;

@@ -83,7 +83,7 @@ function provinceBonus(prov, stat) {
  * feature bonus is added; for a province target only units stationed in that province count.
  * Returns { total, parts: [[label, value], ...] }.
  */
-export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType = null, stateCache = null) {
+export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType = null, stateCache = null, targetItemId = "") {
   const action = intrigueAction(actionKey);
   // The dialog recomputes on every input; pass a Map to compute each target's state only once.
   let state = stateCache?.get(actor.id);
@@ -103,6 +103,11 @@ export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType 
     const scope = t.scope === "auto" ? (prov ? "province" : "domain") : t.scope;
     if (scope === "province" && !prov) { parts.push([`${STAT_NAMES[st]} (select a province)`, 0]); continue; }
     parts.push([`${scope === "province" ? prov.name : "domain"} ${STAT_NAMES[st]}`, bonus(scope, st)]);
+  }
+  // Sabotaging a building: +2 per building level (destroying it, +4 on top, goes in the manual modifier)
+  if (actionKey === "sabotage-bldg" && targetItemId) {
+    const b = actor.items.get(targetItemId);
+    if (b?.system.assetType === "asset") parts.push([`${b.name} level ${b.system.level}`, 2 * (b.system.level ?? 1)]);
   }
   if (agentType) {
     const provName = prov?.name?.trim().toLowerCase();
@@ -201,6 +206,7 @@ export function snapshotItem(item, target) {
   const nz = o => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v));
   const snap = { assetType: d.assetType, stats: nz(d.stats), upkeep: nz(d.upkeep) };
   if (d.assetType === "unit") snap.unitType = d.unitType;
+  if (d.assetType === "asset" || (d.assetType === "unit" && d.unitType === "army")) snap.level = d.level;
   if (d.devCost) snap.devCost = d.devCost;
   const prov = target.items.get(d.provinceId);
   if (prov) snap.province = prov.name;
@@ -211,6 +217,7 @@ export function snapshotSummary(snap = {}) {
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const pill = (o, sign) => STAT_ORDER.filter(k => o?.[k]).map(k => `${cap(k)} ${sign === "-" ? "−" : (o[k] > 0 ? "+" : "−")}${Math.abs(o[k])}`);
   const bits = [cap(snap.unitType ?? snap.assetType ?? "")];
+  if (snap.level !== undefined) bits.push(`Level ${snap.level}`);
   if (snap.province) bits.push(snap.province);
   const stats = pill(snap.stats), upk = pill(snap.upkeep, "-");
   if (stats.length) bits.push(stats.join(", "));
@@ -364,7 +371,7 @@ export const OBSTACLE_STAT_LABEL = { military: "Military", wealth: "Wealth", soc
 
 /**
  * GM-side: create the obstacle a successful sabotage operation causes on the target kingdom, in the target
- * province. Score is 1d4. The target's log records that it appeared, not who caused it.
+ * province. Level is 1d4. The target's log records that it appeared, not who caused it.
  */
 export async function createObstacle({ sourceId, opId, variant, buildingId = "", userId = null }) {
   const auth = authorizeOp({ sourceId, opId, userId });
@@ -385,21 +392,21 @@ export async function createObstacle({ sourceId, opId, variant, buildingId = "",
     if (!blocked) return notify("Choose a building you have discovered in that province.");
   }
 
-  const score = (await new Roll("1d4").evaluate()).total;
+  const level = (await new Roll("1d4").evaluate()).total;
   const label = `${OBSTACLE_STAT_LABEL[v.stat]} (${v.name})`;
   await target.createEmbeddedDocuments("Item", [{
     name: blocked ? `${v.name}: ${blocked.name}` : label, type: "kingdom-manager.asset",
     system: { assetType: "obstacle", provinceId: province.id, location: province.name,
-      obstacleScore: score, obstacleStat: v.stat, blockedAssetId: blocked?.id ?? "" },
+      obstacleLevel: level, obstacleStat: v.stat, blockedAssetId: blocked?.id ?? "" },
   }]);
   const tt = target.system.turn;
   await target.update({ "system.turn.log": [...(tt.log ?? []),
-    `[T${tt.number}${tt.label ? `|${tt.label}` : ""}] ${blocked ? `${v.name} obstacle on ${blocked.name}` : `${label} obstacle`} appeared in ${province.name} (score ${score}).`] });
+    `[T${tt.number}${tt.label ? `|${tt.label}` : ""}] ${blocked ? `${v.name} obstacle on ${blocked.name}` : `${label} obstacle`} appeared in ${province.name} (level ${level}).`] });
 
   const ops = foundry.utils.deepClone(source.system.intrigue.ops);
   ops.find(o => o.id === opId).revealed = true;
   await source.update({ "system.intrigue.ops": ops });
-  notify(`Your agents caused a ${blocked ? `${v.name} obstacle on ${blocked.name}` : label + " obstacle"} in ${province.name} (score ${score}).`);
+  notify(`Your agents caused a ${blocked ? `${v.name} obstacle on ${blocked.name}` : label + " obstacle"} in ${province.name} (level ${level}).`);
 }
 
 /** Operations that aim at one of the target's units / buildings, and which kind of discovered item fits. */

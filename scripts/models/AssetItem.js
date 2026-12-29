@@ -41,7 +41,20 @@ export const OBSTACLE_STATS = {
   magic:    "Magic",
 };
 
+/** Army unit level (0–4) by experience */
+export const EXP_LEVEL = { levy: 0, regular: 1, veteran: 2, elite: 3, superElite: 4 };
+
 export class AssetItemData extends foundry.abstract.TypeDataModel {
+  /** Obstacles used to have a "score"; it is a level now. */
+  static migrateData(source) {
+    if (source.obstacleScore !== undefined && source.obstacleLevel === undefined) source.obstacleLevel = source.obstacleScore;
+    delete source.obstacleScore;
+    // Army units created before levels existed get theirs from experience
+    if (source.level === undefined && source.assetType === "unit" && (source.unitType ?? "army") === "army")
+      source.level = EXP_LEVEL[source.experience ?? "regular"] ?? 1;
+    return super.migrateData(source);
+  }
+
   static defineSchema() {
     const fields = foundry.data.fields;
     return {
@@ -97,7 +110,7 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
       }),
 
       // ── Obstacle-only ──────────────────────────────────────────────────
-      obstacleScore:  new fields.NumberField({ initial: 1, integer: true, min: 0, max: 6 }),
+      obstacleLevel:  new fields.NumberField({ initial: 1, integer: true, min: 0, max: 6 }),
       obstacleBaseDC: new fields.NumberField({ initial: 14, integer: true, min: 1 }),
       obstacleStat:   new fields.StringField({ initial: "social", choices: Object.keys(OBSTACLE_STATS) }),
       blockedAssetId: new fields.StringField({ initial: "", nullable: true }),  // item id of blocked asset/unit
@@ -109,6 +122,11 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
       unitType: new fields.StringField({ initial: "army", nullable: true }),
       unitFeatureStat:  new fields.StringField({ initial: "", nullable: true }),
       unitFeatureBonus: new fields.NumberField({ initial: 0, integer: true }),
+
+      // ── Level ─────────────────────────────────────────────────────────
+      // Assets: 1–3 (building level). Army units: 0–4, from experience (see EXP_LEVEL). Not used by resources,
+      // provinces and obstacles (an obstacle's level is obstacleLevel).
+      level:            new fields.NumberField({ initial: 1, integer: true, min: 0, max: 4 }),
 
       // ── Shared ────────────────────────────────────────────────────────
       skipChecks:       new fields.BooleanField({ initial: false }),
@@ -154,8 +172,8 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
     return this.buildState.active;
   }
 
-  /** DC to resolve this obstacle = 12 + current score */
-  get obstacleDC() { return (this.obstacleBaseDC ?? 14) + (this.obstacleScore ?? 0); }
+  /** DC to resolve this obstacle = base DC + current level */
+  get obstacleDC() { return (this.obstacleBaseDC ?? 14) + (this.obstacleLevel ?? 0); }
 
   /** Build check DCs for assets: DC = 12 + abs(stat value) for each non-zero stat */
   get requiredChecks() {

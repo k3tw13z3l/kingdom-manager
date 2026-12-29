@@ -33,7 +33,7 @@ Units are mustered forces or agents. Warfare units draw upkeep from kingdom rati
 
 ### Obstacles
 
-An obstacle represents a problem in a province: unrest, a monster lair, a blighted road. Obstacles either drain all four stats each turn (general type) or disable a specific asset or unit (blocking type). Rulers or eligible units can attempt to resolve an obstacle by rolling against its DC, reducing its score on a success.
+An obstacle represents a problem in a province: unrest, a monster lair, a blighted road. Obstacles either drain all four stats each turn (general type) or disable a specific asset or unit (blocking type). Rulers or eligible units can attempt to resolve an obstacle by rolling against its DC, reducing its level on a success.
 
 ### Rulers
 

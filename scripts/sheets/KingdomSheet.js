@@ -1,6 +1,6 @@
 // scripts/sheets/KingdomSheet.js
 
-import { STATS } from "../models/AssetItem.js";
+import { STATS, EXP_LEVEL } from "../models/AssetItem.js";
 import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, discoveredTargets, revealIntel, createObstacle, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
@@ -883,6 +883,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         mercenary,
         tier,
         experience:    sys.experience ?? "regular",
+        level:         EXP_LEVEL[sys.experience ?? "regular"] ?? 1,
         raceMatch,
         provinceId,
         location:    province?.name ?? "",
@@ -1076,7 +1077,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           const actor = game.actors.get(q("targetActor").value);
           if (!actor) { brk.textContent = ""; return; }
           const { total, parts } = computeIntrigueDC(sel.value, actor, q("targetProvince").value, q("stat").value,
-            this.document.items.get(q("agentId").value)?.system.unitType ?? null, stateCache);
+            this.document.items.get(q("agentId").value)?.system.unitType ?? null, stateCache, q("targetItem").value);
           base.value = total;
           if (game.user.isGM) brk.textContent = parts.map(([l, v]) => `${l} ${v >= 0 ? "+" : "−"}${Math.abs(v)}`).join(" · ");
           calc();
@@ -1087,7 +1088,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
             + (actor ? kingdomProvinces(actor).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("") : "");
           fromTarget();
         });
-        for (const n of ["targetProvince", "stat", "agentId"]) q(n).addEventListener("change", fromTarget);
+        for (const n of ["targetProvince", "stat", "agentId", "targetItem"]) q(n).addEventListener("change", fromTarget);
         // Each operation suggests the stat its rules name (e.g. crime spree → Wealth); it can be overridden
         sel.addEventListener("change", () => { q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none"; fromTarget(); });
         q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none";
@@ -1705,7 +1706,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = this.document.items.get(target.dataset.itemId);
     if (!item) return;
 
-    const score  = item.system.obstacleScore;
+    const level  = item.system.obstacleLevel;
     const dc     = item.system.obstacleDC;
     const stat   = item.system.obstacleStat;
     const state  = this._getState();
@@ -1782,14 +1783,14 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const redRoll = new Roll("1d4");
       await redRoll.evaluate();
       await redRoll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }),
-        flavor: `Score reduction: ${item.name}` });
-      const newScore = Math.max(0, score - redRoll.total);
-      await this._updateBoth(item, { "system.obstacleScore": newScore },
-        { ...this._logUpdate(`${rollerName} resolved ${item.name} (${roll.total} vs DC ${dc}, -${redRoll.total}): score ${score}→${newScore}${newScore === 0 ? " RESOLVED!" : ""}`), ...turnUpdates });
-      if (newScore === 0) ui.notifications.info(`${item.name} has been resolved!`);
-      else                ui.notifications.info(`${item.name} score reduced to ${newScore}.`);
+        flavor: `Level reduction: ${item.name}` });
+      const newLevel = Math.max(0, level - redRoll.total);
+      await this._updateBoth(item, { "system.obstacleLevel": newLevel },
+        { ...this._logUpdate(`${rollerName} resolved ${item.name} (${roll.total} vs DC ${dc}, -${redRoll.total}): level ${level}→${newLevel}${newLevel === 0 ? " RESOLVED!" : ""}`), ...turnUpdates });
+      if (newLevel === 0) ui.notifications.info(`${item.name} has been resolved!`);
+      else                ui.notifications.info(`${item.name} level reduced to ${newLevel}.`);
     } else {
-      await this._updateActor({ ...this._logUpdate(`${rollerName} failed to resolve ${item.name} (${roll.total} vs DC ${dc}): score unchanged at ${score}`), ...turnUpdates });
+      await this._updateActor({ ...this._logUpdate(`${rollerName} failed to resolve ${item.name} (${roll.total} vs DC ${dc}): level unchanged at ${level}`), ...turnUpdates });
       ui.notifications.warn(`Failed to resolve ${item.name}.`);
     }
   }
@@ -1801,7 +1802,7 @@ function buildBlockedIds(items) {
   const blocked = new Set();
   for (const i of items) {
     if (i.type === "kingdom-manager.asset" && i.system.assetType === "obstacle"
-        && (i.system.obstacleScore ?? 0) > 0 && i.system.blockedAssetId)
+        && (i.system.obstacleLevel ?? 0) > 0 && i.system.blockedAssetId)
       blocked.add(i.system.blockedAssetId);
   }
   return blocked;
@@ -1946,7 +1947,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
           id: i.id, name: i.name, system: i.system,
           dc: i.system.obstacleDC, bonus: state.buildBonus[i.system.obstacleStat] ?? 0,
           stat: i.system.obstacleStat,
-          upkeepDrain: blockedAsset ? null : Math.ceil((i.system.obstacleScore ?? 0) / 2),
+          upkeepDrain: blockedAsset ? null : Math.ceil((i.system.obstacleLevel ?? 0) / 2),
           blockedAssetName: blockedAsset?.name ?? null,
           isGM: state._isGM, canRoll: state._canRoll,
           provinceName: prov.name,
