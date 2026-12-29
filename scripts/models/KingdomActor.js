@@ -54,6 +54,10 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           targetProvince: new fields.StringField({ initial: "" }),
           kind:           new fields.StringField({ initial: "" }),
           text:           new fields.StringField({ initial: "" }),
+          itemId:         new fields.StringField({ initial: "" }),    // the target's item this entry points at (empty for free-text secrets)
+          name:           new fields.StringField({ initial: "" }),    // name as learned
+          snapshot:       new fields.ObjectField({ initial: {} }),    // values as learned — deliberately not live
+          learnedAt:      new fields.NumberField({ initial: 0, integer: true }),   // turn number when learned/refreshed
           turn:           new fields.StringField({ initial: "" }),
         })),
         relations: new fields.ArrayField(new fields.SchemaField({
@@ -147,7 +151,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           const drain = Math.ceil((d.obstacleScore ?? 0) / 2);
           for (const stat of STATS) upkeep[stat] += drain;
         }
-      } else if (d.buildState?.active) {
+      } else if (d.buildState?.active || d.assetType === "resource") {   // resources are never built: always in effect
         if (!blockedIds.has(item.id)) {
           addStats(ratings, d.stats);
           if (d.upkeep) addStats(upkeep, d.upkeep);

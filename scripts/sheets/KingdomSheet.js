@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, snapshotSummary, revealIntel, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -63,6 +63,23 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
+  /**
+   * Foundry renders a document sheet read-only (all form fields disabled, ApplicationV2#_toggleDisabled) unless the
+   * user meets editPermission — Owner by default. Intrigue is a domain action open to Observers (their writes are
+   * proxied to the GM), so keep its controls usable. Controls that are disabled on purpose carry data-locked.
+   */
+  _keepIntrigueUsable() {
+    for (const el of this.element?.querySelectorAll(".km-intrigue button, .km-intrigue select, .km-intrigue input") ?? []) {
+      el.classList.add("always-interactive");
+      if (!el.hasAttribute("data-locked")) el.disabled = false;
+    }
+  }
+
+  _toggleDisabled(disabled) {
+    super._toggleDisabled(disabled);
+    if (disabled) this._keepIntrigueUsable();
+  }
+
   _onRender(context, options) {
     super._onRender?.(context, options);
 
@@ -75,6 +92,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         this.element.parentElement.style.background = dark ? "#1e1e22" : "";
       }
     } catch(e) {}
+
+    this._keepIntrigueUsable();
 
     // Progressive loading of older turn-log entries on scroll
     const logBox = this.element.querySelector(".km-log-entries");
@@ -115,7 +134,10 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     this._itemUpdateHook  = Hooks.on("updateItem",  onItemChange);
     this._itemDeleteHook  = Hooks.on("deleteItem",  onItemChange);
     this._itemCreateHook  = Hooks.on("createItem",  onItemChange);
-    this._actorUpdateHook = Hooks.on("updateActor", (actor) => { if (actor.id         === this.document.id) debouncedRender(); });
+    // A limited view also shows what *other* kingdoms discovered about this one, so it must refresh when they change.
+    this._actorUpdateHook = Hooks.on("updateActor", (actor) => {
+      if (actor.id === this.document.id || (this._limitedView && actor.type === "kingdom-manager.kingdom")) debouncedRender();
+    });
 
     // Attach delegated listeners to the persistent outer window (survives re-renders)
     const win = this.element.parentElement ?? this.element;
@@ -675,12 +697,13 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return {
       ...ctx, actor, system: sys, state, provinces, units, rulers, orphanedWip, obstacles,
       // Viewers below Observer only get the public face of the kingdom
-      limitedView: !actor.testUserPermission(game.user, "OBSERVER"),
+      limitedView: (this._limitedView = !actor.testUserPermission(game.user, "OBSERVER")),
       knownRulers: rulers.filter(r => r.known),
       discoveredSecrets: game.actors
-        .filter(a => a.type === "kingdom-manager.kingdom" && a.id !== actor.id && a.isOwner)
+        .filter(a => a.type === "kingdom-manager.kingdom" && a.id !== actor.id && a.testUserPermission(game.user, "OBSERVER"))
         .flatMap(a => (a.system.intrigue?.secrets ?? []).filter(x => x.targetActor === actor.id)
-          .map(x => ({ kind: x.kind, text: x.text, turn: x.turn, from: a.name,
+          .map(x => ({ kind: x.kind, text: x.text, turn: x.turn, from: a.name, name: x.name,
+                       summary: x.itemId ? snapshotSummary(x.snapshot) : "", asOf: x.itemId ? `T${x.learnedAt}` : x.turn,
                        province: actor.items.get(x.targetProvince)?.name ?? "" }))),
       provinceNames: items.filter(i => i.system?.assetType === "province" && i.system.terrainType !== "realm")
         .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
@@ -785,6 +808,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         foundry.utils.setProperty(itemData, "system.buildState.checks", checks);
       }
     }
+
+    // Resources are features of the land: nothing to build, always active
+    if (assetType === "resource") foundry.utils.setProperty(itemData, "system.buildState.active", true);
 
     return this.document.createEmbeddedDocuments("Item", [itemData]);
   }
@@ -960,7 +986,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }));
     const secrets = (intr.secrets ?? []).map(x => {
       const ta = game.actors.get(x.targetActor);
-      return { id: x.id, kind: x.kind, text: x.text, turn: x.turn,
+      return { id: x.id, kind: x.kind, text: x.text, turn: x.turn, name: x.name,
+        summary: x.itemId ? snapshotSummary(x.snapshot) : "", asOf: x.itemId ? `T${x.learnedAt}` : x.turn,
         where: [ta?.name ?? "?", ta?.items.get(x.targetProvince)?.name].filter(Boolean).join(" · ") };
     });
     return { ops, relations, secrets, hasSecrets: secrets.length > 0, hasOps: ops.length > 0, hasRelations: relations.length > 0 };
@@ -1157,8 +1184,23 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this._updateActor(updates);
 
     // A successful espionage operation against another kingdom uncovers something worth recording
-    if (op.outcome && ["success", "critSuccess"].includes(op.outcome) && SECRET_KINDS[op.action] && op.targetActor)
-      await this._recordSecret(op.id);
+    if (op.outcome && ["success", "critSuccess"].includes(op.outcome) && op.targetActor) {
+      if (op.action === "rescout") await this._requestIntel(op, { mode: "rescout" });
+      else if (SECRET_KINDS[op.action]) await this._recordSecret(op.id);
+    }
+  }
+
+  /** Ask the GM client to reveal intel (random pick / refresh), so players never see the candidates. */
+  async _requestIntel(op, params) {
+    const agent = op.agentId ? this.document.items.get(op.agentId) : null;
+    const payload = {
+      sourceId: this.document.id, targetId: op.targetActor, provinceId: op.targetProvince ?? "",
+      count: Math.max(1, 2 + (agent?.system.unitFeatureBonus ?? 0)),
+      turn: this.document.system.turn.number, userId: game.userId, ...params,
+    };
+    if (game.user.isGM) return revealIntel(payload);
+    if (!game.users.activeGM) return ui.notifications.warn("A GM must be connected to reveal intel. Use the Record secret / roll again later.");
+    game.socket.emit("module.kingdom-manager", { action: "revealIntel", ...payload });
   }
 
   async _recordSecret(opId) {
@@ -1170,15 +1212,28 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       content: `<p style="font-size:12px;">${esc(op.target)}</p>
         <div class="form-group"><label>What was uncovered</label>
           <select name="kind">${SECRET_KINDS[op.action].map(k => `<option>${esc(k)}</option>`).join("")}</select></div>
-        <div class="form-group"><label>Details</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
+        <p class="hint" id="km-pick-note" style="font-size:11px;display:none;">Random, not-yet-known items are revealed by the GM client — you don't choose which.</p>
+        <div class="form-group" id="km-text-row"><label>Details</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
+      render: (ev, dialog) => {
+        const el = dialog.element ?? ev.target?.element;
+        const sel = el.querySelector("select[name=kind]");
+        const sync = () => {
+          const pick = !!PICK_KINDS[sel.value];
+          el.querySelector("#km-pick-note").style.display = pick ? "" : "none";
+          el.querySelector("#km-text-row").style.display  = pick ? "none" : "";
+        };
+        sel.addEventListener("change", sync); sync();
+      },
       ok: { label: "Record", callback: (e, btn) => ({ kind: btn.form.elements.kind.value, text: btn.form.elements.text.value.trim() }) },
       rejectClose: false
     });
-    if (!res?.text) return;
+    if (!res) return;
+    if (PICK_KINDS[res.kind]) return this._requestIntel(op, { mode: "discover", kind: res.kind });
+    if (!res.text) return;
     const sys = this.document.system;
     const secrets = foundry.utils.deepClone(sys.intrigue?.secrets ?? []);
     secrets.push({ id: foundry.utils.randomID(), targetActor: op.targetActor, targetProvince: op.targetProvince ?? "",
-      kind: res.kind, text: res.text, turn: sys.turn.label || `T${sys.turn.number}` });
+      kind: res.kind, text: res.text, turn: sys.turn.label || `T${sys.turn.number}`, learnedAt: sys.turn.number });
     await this._updateActor({ "system.intrigue.secrets": secrets });
   }
 
@@ -1777,6 +1832,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
         id: i.id, name: i.name, system: i.system,
         isGM: state._isGM, canRoll: state._canRoll,
         isBlocked: blockedIds.has(i.id),
+        isResource: i.system.assetType === "resource",
         unitSlots,
         garrisonedUnits: unitSlots > 0 ? (garrisonedByAsset.get(i.id) ?? []) : [],
         journalId: i.system.journalId ?? "",

@@ -21,8 +21,8 @@
     <div class="km-limited-secrets">
       {{#each discoveredSecrets}}
       <div class="km-limited-secret">
-        <div class="km-limited-secret-head"><strong>{{kind}}</strong>{{#if province}} · {{province}}{{/if}} <span>{{turn}} · {{from}}</span></div>
-        <div class="km-limited-secret-text">{{text}}</div>
+        <div class="km-limited-secret-head"><strong>{{#if name}}{{name}}{{else}}{{kind}}{{/if}}</strong>{{#if province}} · {{province}}{{/if}} <span>as of {{asOf}} · {{from}}</span></div>
+        <div class="km-limited-secret-text">{{#if name}}{{summary}}{{else}}{{text}}{{/if}}</div>
       </div>
       {{/each}}
     </div>
@@ -277,6 +277,8 @@
             </div>
             {{#if isBlocked}}
             <span class="km-badge km-badge-blocked"><i class="fas fa-ban" aria-hidden="true"></i> Blocked</span>
+            {{else if isResource}}
+            <span class="km-badge km-badge-resource"><i class="fas fa-seedling" aria-hidden="true"></i> Resource</span>
             {{else}}
             <span class="km-badge km-badge-active"><i class="fas fa-check" aria-hidden="true"></i> Active</span>
             {{/if}}
@@ -506,9 +508,9 @@
           {{#each intrigue.relations}}
           <div class="km-int-rel">
             <span class="km-int-rel-name">{{name}}</span>
-            {{#if ../canIntrigue}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="-1" class="km-btn-icon" {{#unless canDown}}disabled{{/unless}}><i class="fas fa-chevron-left" aria-hidden="true"></i></button>{{/if}}
+            {{#if ../canIntrigue}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="-1" class="km-btn-icon" {{#unless canDown}}disabled data-locked{{/unless}}><i class="fas fa-chevron-left" aria-hidden="true"></i></button>{{/if}}
             <span class="km-int-rel-level {{levelClass}}">{{levelLabel}}</span>
-            {{#if ../canIntrigue}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="1" class="km-btn-icon" {{#unless canUp}}disabled{{/unless}}><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            {{#if ../canIntrigue}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="1" class="km-btn-icon" {{#unless canUp}}disabled data-locked{{/unless}}><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
             <button type="button" data-action="removeRelation" data-rel-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}
           </div>
           {{/each}}
@@ -520,9 +522,9 @@
           <div class="km-card-label"><i class="fas fa-key" aria-hidden="true"></i> Discovered secrets</div>
           {{#each intrigue.secrets}}
           <div class="km-int-secret">
-            <div class="km-int-secret-head"><strong>{{kind}}</strong> · {{where}} <span>{{turn}}</span>
+            <div class="km-int-secret-head"><strong>{{#if name}}{{name}}{{else}}{{kind}}{{/if}}</strong> · {{where}} <span>as of {{asOf}}</span>
               {{#if ../canIntrigue}}<button type="button" data-action="removeSecret" data-secret-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}</div>
-            <div class="km-int-secret-text">{{text}}</div>
+            <div class="km-int-secret-text">{{#if name}}{{summary}}{{else}}{{text}}{{/if}}</div>
           </div>
           {{/each}}
         </div>
@@ -547,7 +549,7 @@
               {{#if canRecord}}<button type="button" data-action="recordSecret" data-op-id="{{id}}" class="km-int-roll" title="Record what was uncovered"><i class="fas fa-key" aria-hidden="true"></i> Record secret</button>{{/if}}
               {{#each outcomes}}
               <button type="button" data-action="setIntrigueOutcome" data-op-id="{{../id}}" data-outcome="{{key}}"
-                      class="km-int-outcome {{cls}} {{#if active}}km-int-active{{/if}}" title="{{label}}" {{#unless ../../canIntrigue}}disabled{{/unless}}>{{label}}</button>
+                      class="km-int-outcome {{cls}} {{#if active}}km-int-active{{/if}}" title="{{label}}" {{#unless ../../canIntrigue}}disabled data-locked{{/unless}}>{{label}}</button>
               {{/each}}
             </div>
           </div>

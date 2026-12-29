@@ -1,5 +1,6 @@
 // scripts/index.js — Kingdom Manager module entry point
 
+import { revealIntel } from "./intrigue.js";
 import { KingdomActorData }                          from "./models/KingdomActor.js";
 import { AssetItemData, TERRAIN_TYPES, ASSET_TYPES } from "./models/AssetItem.js";
 import { KingdomSheet }                              from "./sheets/KingdomSheet.js";
@@ -101,7 +102,12 @@ function applyDarkMode(enabled) {
 
 Hooks.once("ready", () => {
   game.socket.on("module.kingdom-manager", async (data) => {
+    if (data.action === "intelResult") {
+      if (data.userId === game.userId) ui.notifications.info(data.text);
+      return;
+    }
     if (!game.user.isGM) return;
+    if (data.action === "revealIntel") return revealIntel(data);
     if (data.action === "updateItem") {
       const item = game.actors.get(data.actorId)?.items.get(data.itemId);
       if (item) await item.update(data.updates);

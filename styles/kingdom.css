@@ -501,6 +501,9 @@
 }
 .km-ruler-done .km-rc-checkbox { color: #0F6E56; font-weight: 500; }
 
+.km-badge-resource { background: #eaf4e4; color: #3b6d1f; border: 1px solid #b9d6a6; }
+.km-dark .km-badge-resource { background: #243021 !important; color: #a9d68f !important; border-color: #3f5a35 !important; }
+
 /* ── Limited (public) view ────────────────────────────────────────────────── */
 .km-limited { display: flex; flex-direction: column; gap: 10px; }
 .km-limited-head { display: flex; align-items: center; gap: 14px; }

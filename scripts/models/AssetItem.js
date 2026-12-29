@@ -29,6 +29,7 @@ export const ASSET_TYPES = {
   province: { label: "Province", isUnit: false, hasDevCost: false },
   asset:    { label: "Asset",    isUnit: false, hasDevCost: true  },
   unit:     { label: "Unit",     isUnit: true,  hasDevCost: false },
+  resource: { label: "Resource", isUnit: false, hasDevCost: false },   // natural feature of a province (e.g. fertile ground); never built
   obstacle: { label: "Obstacle", isUnit: false, hasDevCost: false },
 };
 
@@ -143,11 +144,13 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
   get isUnit() { return this.assetType === "unit"; }
   get isProvince() { return this.assetType === "province"; }
   get isObstacle() { return this.assetType === "obstacle"; }
+  get isResource() { return this.assetType === "resource"; }
 
   get isActive() {
     if (this.assetType === "province") return true;
     if (this.isUnit) return true;
     if (this.isObstacle) return true;
+    if (this.isResource) return true;
     return this.buildState.active;
   }
 

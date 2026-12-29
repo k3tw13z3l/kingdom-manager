@@ -176,6 +176,7 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const isUnit      = sys.assetType === "unit";
     const isObstacle  = sys.assetType === "obstacle";
     const isAsset     = sys.assetType === "asset";
+    const isResource  = sys.assetType === "resource";
     const isArmyUnit  = isUnit && sys.unitType === "army";
     const canUpgrade  = isAsset || (isUnit && sys.unitType !== "army");
 
@@ -254,7 +255,7 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ...ctx,
       item:               this.item,
       system:             sys,
-      isProvince, isUnit, isObstacle, isAsset, isArmyUnit, canUpgrade,
+      isProvince, isUnit, isObstacle, isAsset, isResource, isArmyUnit, canUpgrade,
       experienceOptions,
       terrainOptions,
       assetTypeOptions,

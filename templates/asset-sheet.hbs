@@ -61,13 +61,14 @@
   </div>
   {{/unless}}
 
-  {{#unless isObstacle}}
+  {{#unless isObstacle}}{{#unless isResource}}
   <div class="km-form-row">
     <label>Skip checks</label>
     <input type="checkbox" name="system.skipChecks" {{#if system.skipChecks}}checked{{/if}} />
     <span class="km-stat-hint">Activate directly without build / claim / muster checks</span>
   </div>
-  {{/unless}}
+  {{/unless}}{{/unless}}
+  {{#if isResource}}<p class="km-stat-hint">A resource is a natural feature of its province (e.g. fertile ground). It is never built and is always in effect.</p>{{/if}}
 
   {{! ── Obstacle fields ── }}
   {{#if isObstacle}}

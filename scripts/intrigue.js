@@ -11,6 +11,9 @@ export const INTRIGUE_ACTIONS = [
   { key: "minor-secrets", agentTypes: ["spy", "diplomat", "merchant"], terms: [],  cat: "espionage", label: "Minor secrets (domain/province)", agents: "Spy",
     hint: "DC +0",
     effect: "One of: embassies/treaties/allies (Diplomat) · list 2+spy bonus unknown physical assets · list 2+spy bonus unknown resource assets (Merchant, Diplomat) · minor trade secret +1 treasury (Merchant, Diplomat)" },
+  { key: "rescout",        cat: "espionage", agentTypes: ["spy"], terms: [], label: "Rescout (refresh known intel)", agents: "Spy",
+    hint: "DC +0",
+    effect: "Success refreshes up to 2+spy bonus of the items you already know about in the target (oldest first)" },
   { key: "major-secrets", agentTypes: ["spy"], terms: [{ scope: "auto", stat: "*" }],  cat: "espionage", label: "Major secrets (domain/province)", agents: "Spy",
     hint: "DC + relevant Mi/We/So/Ma domain/province bonus",
     effect: "One of: list 2+spy bonus army units · list 2+spy bonus custom assets / Mebhaighl sources · domain modifiers · trade secret +1d4 treasury" },
@@ -158,3 +161,91 @@ export const SECRET_KINDS = {
   "major-secrets": ["Army units", "Custom assets / Mebhaighl sources", "Domain modifiers", "Trade secret"],
   "vital-secrets": ["Secret ways into fortifications", "Ruler level & magic items", "Major trade secret"],
 };
+
+/** Secret kinds that reveal random, not-yet-known items of the target instead of free text. */
+export const PICK_KINDS = {
+  "Unknown physical assets": { assetType: "asset" },
+  "Unknown resource assets": { assetType: "resource" },
+  "Army units":              { assetType: "unit", unitTypes: ["army", "garrison"] },
+};
+
+const STAT_ORDER = ["military", "wealth", "social", "magic"];
+
+/** What an observer learns about one of the target's items — a frozen copy, not a live link. */
+export function snapshotItem(item, target) {
+  const d = item.system;
+  const nz = o => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v));
+  const snap = { assetType: d.assetType, stats: nz(d.stats), upkeep: nz(d.upkeep) };
+  if (d.assetType === "unit") snap.unitType = d.unitType;
+  if (d.devCost) snap.devCost = d.devCost;
+  const prov = target.items.get(d.provinceId);
+  if (prov) snap.province = prov.name;
+  return snap;
+}
+
+export function snapshotSummary(snap = {}) {
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const pill = (o, sign) => STAT_ORDER.filter(k => o?.[k]).map(k => `${cap(k)} ${sign === "-" ? "−" : (o[k] > 0 ? "+" : "−")}${Math.abs(o[k])}`);
+  const bits = [cap(snap.unitType ?? snap.assetType ?? "")];
+  if (snap.province) bits.push(snap.province);
+  const stats = pill(snap.stats), upk = pill(snap.upkeep, "-");
+  if (stats.length) bits.push(stats.join(", "));
+  if (upk.length) bits.push(`upkeep ${upk.join(", ")}`);
+  if (snap.destroyed) bits.push("no longer exists");
+  return bits.filter(Boolean).join(" · ");
+}
+
+/**
+ * GM-side: reveal intel from `target` to `source`. Runs on the GM's client so the picker never sees the
+ * candidates. mode "discover": count random not-yet-known items of `kind`; mode "rescout": refresh the
+ * count oldest known entries (updates snapshot in place; a vanished item is marked as gone).
+ */
+export async function revealIntel({ sourceId, targetId, mode, kind = "", count = 2, provinceId = "", turn = 0, userId = null }) {
+  const source = game.actors.get(sourceId), target = game.actors.get(targetId);
+  if (!source || !target) return;
+  const secrets = foundry.utils.deepClone(source.system.intrigue?.secrets ?? []);
+  const known = secrets.filter(x => x.targetActor === targetId && x.itemId);
+  let added = 0, updated = 0;
+
+  if (mode === "discover") {
+    const rule = PICK_KINDS[kind];
+    if (!rule) return;
+    const knownIds = new Set(known.map(x => x.itemId));
+    const pool = target.items.filter(i => {
+      const d = i.system;
+      if (d.assetType !== rule.assetType || knownIds.has(i.id)) return false;
+      if (rule.unitTypes && !rule.unitTypes.includes(d.unitType)) return false;
+      if (rule.assetType !== "resource" && !d.buildState?.active) return false;
+      return !provinceId || d.provinceId === provinceId;
+    });
+    for (let i = pool.length - 1; i > 0; i--) {            // Fisher–Yates shuffle
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    for (const item of pool.slice(0, count)) {
+      secrets.push({ id: foundry.utils.randomID(), targetActor: targetId, targetProvince: item.system.provinceId ?? "",
+        kind, text: "", itemId: item.id, name: item.name, snapshot: snapshotItem(item, target), learnedAt: turn });
+      added++;
+    }
+  } else if (mode === "rescout") {
+    const scope = known.filter(x => !provinceId || x.targetProvince === provinceId)
+      .sort((a, b) => (a.learnedAt ?? 0) - (b.learnedAt ?? 0)).slice(0, count);
+    for (const entry of scope) {
+      const live = target.items.get(entry.itemId);
+      if (live) { entry.name = live.name; entry.snapshot = snapshotItem(live, target); }
+      else entry.snapshot = { ...entry.snapshot, destroyed: true };
+      entry.learnedAt = turn;
+      updated++;
+    }
+  }
+
+  if (added || updated) await source.update({ "system.intrigue.secrets": secrets });
+  const text = mode === "discover"
+    ? (added ? `Your agents uncovered ${added} ${kind.toLowerCase().replace("unknown ", "")} of ${target.name}.` : `Nothing new to uncover in ${target.name}.`)
+    : (updated ? `Rescouted ${updated} known item${updated > 1 ? "s" : ""} of ${target.name}.` : `Nothing known of ${target.name} to rescout yet.`);
+  if (userId) {
+    if (userId === game.userId) ui.notifications.info(text);
+    else game.socket.emit("module.kingdom-manager", { action: "intelResult", userId, text });
+  }
+  return { added, updated };
+}
