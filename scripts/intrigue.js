@@ -264,6 +264,7 @@ export async function revealIntel({ sourceId, opId, mode, kind = "", userId = nu
   const provinceId = op.targetProvince ?? "";
   const count  = Math.max(1, 2 + (source.items.get(op.agentId)?.system.unitFeatureBonus ?? 0));
   const turn   = source.system.turn.number;
+  const when   = source.system.turn.label || `T${turn}`;   // the calendar date shown in the turn log
   const secrets = foundry.utils.deepClone(source.system.intrigue.secrets ?? []);
   const known = secrets.filter(x => x.targetActor === target.id && x.itemId);
   let added = 0, updated = 0;
@@ -284,7 +285,7 @@ export async function revealIntel({ sourceId, opId, mode, kind = "", userId = nu
       [pool[i], pool[j]] = [pool[j], pool[i]];
       const item = pool[i];
       secrets.push({ id: foundry.utils.randomID(), targetActor: target.id, targetProvince: item.system.provinceId ?? "",
-        kind, text: "", agent: op.agent ?? "", itemId: item.id, name: item.name, snapshot: snapshotItem(item, target), learnedAt: turn });
+        kind, text: "", agent: op.agent ?? "", itemId: item.id, name: item.name, snapshot: snapshotItem(item, target), learnedAt: turn, turn: when });
       added++;
     }
   } else {
@@ -295,6 +296,7 @@ export async function revealIntel({ sourceId, opId, mode, kind = "", userId = nu
       if (live) { entry.name = live.name; entry.snapshot = snapshotItem(live, target); }
       else entry.snapshot = { ...entry.snapshot, destroyed: true };
       entry.learnedAt = turn;
+      entry.turn = when;
       updated++;
     }
   }
@@ -330,7 +332,7 @@ export function buildSecretGroups(items, { showDomain = true, canRemove = false 
     rows.push({
       id: x.id, title: x.name || kindLabel(x.kind), kind: x.name ? kindLabel(x.kind) : "",
       detail: x.itemId ? snapshotSummary(x.snapshot) : x.text,
-      asOf: x.itemId ? `T${x.learnedAt}` : x.turn, order: x.learnedAt ?? 0,
+      asOf: x.turn || `T${x.learnedAt}`, order: x.learnedAt ?? 0,
       agent: x.agent ?? "", from: source?.name ?? "", canRemove,
     });
   }
@@ -399,8 +401,15 @@ export async function createObstacle({ sourceId, opId, variant, buildingId = "",
     if (!blocked) return notify("Choose a building you have discovered in that province.");
   }
 
-  const level = (await new Roll("1d4").evaluate()).total;
   const label = `${OBSTACLE_STAT_LABEL[v.stat]} (${v.name})`;
+  // A visible die roll, whispered to the player who ran the operation and the GMs (the target must not learn who did it)
+  const roll = await new Roll("1d4").evaluate();
+  const level = roll.total;
+  await roll.toMessage({
+    speaker: { alias: "Intrigue" },
+    flavor: `${blocked ? `${v.name} obstacle on ${blocked.name}` : label} in ${province.name} — obstacle level`,
+    whisper: [...new Set([user.id, ...game.users.filter(u => u.isGM).map(u => u.id)])],
+  });
   await target.createEmbeddedDocuments("Item", [{
     name: blocked ? `${v.name}: ${blocked.name}` : label, type: "kingdom-manager.asset",
     system: { assetType: "obstacle", provinceId: province.id, location: province.name,

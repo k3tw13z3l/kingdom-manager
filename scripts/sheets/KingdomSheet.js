@@ -1020,17 +1020,27 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static async _km_addIntrigueOp(event, target) {
     const sys = this.document.system;
-    // Directing an agent costs one domain action
+    // Directing an agent costs a domain action, or a ruler's personal turn
     const actionsLeft = this._getDomainTurnsLeft();
-    if (!actionsLeft && !game.user.isGM)
-      return ui.notifications.warn("No domain action left this turn to start an intrigue operation.");
     const esc = foundry.utils.escapeHTML ?? (t => t);
+    const rulerList = sys.rulers ?? [];
+    const spendOpts = [
+      ...(actionsLeft ? [{ value: "domain", label: `Domain action (${actionsLeft} left)` }] : []),
+      ...rulerList.filter(r => (r.profBonus ?? 0) >= 3 && !r.personalTurnUsed)
+        .map(r => ({ value: `ruler-${r.id}`, label: `${r.name} — personal turn` })),
+    ];
+    if (!spendOpts.length) {
+      if (!game.user.isGM) return ui.notifications.warn("No domain action or personal turn left this turn to start an intrigue operation.");
+      spendOpts.push({ value: "free", label: "No action left (GM override)" });
+    }
     const relations = sys.intrigue?.relations ?? [];
     const groups = Object.entries(INTRIGUE_CATEGORIES).map(([cat, c]) =>
       `<optgroup label="${c.label}">${INTRIGUE_ACTIONS.filter(a => a.cat === cat)
         .map(a => `<option value="${a.key}">${esc(a.label)}</option>`).join("")}</optgroup>`).join("");
     const targets = intrigueTargets(this.document);
     const content = `
+      <div class="form-group"><label>Spend</label>
+        <select name="spend">${spendOpts.map(o => `<option value="${o.value}">${esc(o.label)}</option>`).join("")}</select></div>
       <div class="form-group"><label>Operation</label><select name="action">${groups}</select></div>
       <p class="hint" id="km-int-hint" style="margin:2px 0 8px;font-size:11px;"></p>
       <div class="form-group"><label>Target kingdom</label>
@@ -1133,20 +1143,23 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (OBSTACLE_EFFECTS[f.action.value] && !(f.targetActor.value && provinceId)) {
           ui.notifications.warn("This operation causes an obstacle: choose a target kingdom and province."); return null;
         }
-        return { action: f.action.value, target, agent: agentItem.name, agentId: agentItem.id,
+        return { spend: f.spend.value, action: f.action.value, target, agent: agentItem.name, agentId: agentItem.id,
                  targetActor: f.targetActor.value, targetProvince: provinceId, targetItem: tItem,
                  dc: f.dcBase.value === "" ? null : Number(f.dcBase.value) + Number(f.dcMod.value || 0), relation: f.relation.value };
       } },
       rejectClose: false
     });
     if (!result) return;
+    const { spend, ...opData } = result;
     const ops = foundry.utils.deepClone(sys.intrigue?.ops ?? []);
-    ops.push({ id: foundry.utils.randomID(), ...result, outcome: "", turn: sys.turn.label || `T${sys.turn.number}` });
-    const a = intrigueAction(result.action);
+    ops.push({ id: foundry.utils.randomID(), ...opData, outcome: "", turn: sys.turn.label || `T${sys.turn.number}` });
+    const a = intrigueAction(opData.action);
+    const ruler = spend.startsWith("ruler-") ? rulerList.find(r => r.id === spend.slice(6)) : null;
+    const spent = ruler ? ` [${ruler.name}'s personal turn]` : spend === "domain" ? " [domain action]" : "";
     await this._updateActor({
       "system.intrigue.ops": ops,
-      ...(actionsLeft ? this._buildTurnConsumptionUpdates(false) : {}),
-      ...this._logUpdate(`Intrigue started — ${a?.label ?? result.action}${result.target ? `: ${result.target}` : ""}${result.agent ? ` (${result.agent})` : ""}${actionsLeft ? " [domain action]" : ""}`),
+      ...(ruler ? this._buildTurnConsumptionUpdates(true, ruler) : spend === "domain" ? this._buildTurnConsumptionUpdates(false) : {}),
+      ...this._logUpdate(`Intrigue started — ${a?.label ?? opData.action}${opData.target ? `: ${opData.target}` : ""}${opData.agent ? ` (${opData.agent})` : ""}${spent}`),
     });
   }
 
