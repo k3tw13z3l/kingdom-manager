@@ -1164,6 +1164,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async _km_setIntrigueOutcome(event, target) {
+    // Players get their outcome from the roll; only the GM sets one by hand
+    if (!game.user.isGM) return;
     return this._setIntrigueOutcome(target.dataset.opId, target.dataset.outcome);
   }
 
