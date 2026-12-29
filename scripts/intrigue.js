@@ -462,8 +462,14 @@ export async function captureAgent({ sourceId, opId, userId = null }) {
   const tag = `[T${tt.number}${tt.label ? `|${tt.label}` : ""}]`;
   const ops = foundry.utils.deepClone(source.system.intrigue.ops);
   ops.find(o => o.id === opId).captured = true;
-  const targetActor = game.actors.get(op.targetActor);
-  const where = targetActor?.items.get(op.targetProvince)?.name ?? targetActor?.name ?? "";
+  // A manual target has no kingdom attached: find it from the typed target or from where the agent was posted
+  let targetActor = game.actors.get(op.targetActor);
+  let provinceName = targetActor?.items.get(op.targetProvince)?.name ?? "";
+  if (!targetActor) {
+    const found = findHoldingKingdom(source, [op.target, agent.system.location]);
+    if (found) { targetActor = found.actor; provinceName = found.province; }
+  }
+  const where = provinceName || targetActor?.name || agent.system.location || "";
   const kind  = agent.system.unitType ?? "agent";
   let line, targetLine;
 
@@ -493,7 +499,32 @@ export async function captureAgent({ sourceId, opId, userId = null }) {
   await source.update({ "system.intrigue.ops": ops, "system.turn.log": [...(source.system.turn.log ?? []), line] });
   // The target domain's log records what its people did
   if (targetActor && targetActor.id !== source.id) {
-    const t = targetActor.system.turn;
-    await targetActor.update({ "system.turn.log": [...(t.log ?? []), `[T${t.number}${t.label ? `|${t.label}` : ""}] ${targetLine}`] });
+    try {
+      const t = targetActor.system.turn;
+      await targetActor.update({ "system.turn.log": [...(t.log ?? []), `[T${t.number}${t.label ? `|${t.label}` : ""}] ${targetLine}`] });
+      ui.notifications.info(`${targetActor.name}'s turn log now records the ${op.outcome === "critFailure" ? "killing" : "capture"}.`);
+    } catch (e) {
+      console.error("KM | could not write the capture to the target's log:", e);
+      ui.notifications.error(`Could not write to ${targetActor.name}'s turn log: ${e.message}`);
+    }
+  } else {
+    console.warn("KM | captured agent, but no kingdom matches the operation's target — no target log entry.", op.target);
+    ui.notifications.warn("The capture could not be logged: no target kingdom is attached to this operation.");
   }
+}
+
+/** Which other kingdom (and province) do these texts name? Used when an operation was started with a manual target. */
+function findHoldingKingdom(source, texts) {
+  const hay = texts.map(t => (t ?? "").toString().trim().toLowerCase()).filter(Boolean);
+  if (!hay.length) return null;
+  for (const actor of game.actors) {
+    if (actor.type !== "kingdom-manager.kingdom" || actor.id === source.id) continue;
+    for (const p of kingdomProvincesAll(actor)) {
+      const pn = p.name.trim().toLowerCase();
+      if (pn && hay.some(h => h === pn || h.split(/\s*[·,]\s*/).includes(pn))) return { actor, province: p.name };
+    }
+    const an = actor.name.trim().toLowerCase();
+    if (an && hay.some(h => h.includes(an))) return { actor, province: "" };
+  }
+  return null;
 }

@@ -522,12 +522,12 @@
 .km-sg-domain-head { font-size: 13px; font-weight: 700; padding: 4px 0; border-bottom: 2px solid #c9c4ba; margin-bottom: 4px; }
 .km-sg-province { margin: 0 0 8px 8px; }
 .km-sg-province-head { font-size: 12px; font-weight: 600; color: var(--km-text-secondary); margin: 4px 0 2px; }
-.km-sg-row { display: grid; grid-template-columns: 56px 130px 1fr 22px; gap: 8px; align-items: start;
+.km-sg-row { display: grid; grid-template-columns: 112px 120px 1fr 22px; gap: 8px; align-items: start;
   padding: 4px 6px; font-size: 12px; border-bottom: var(--km-border); }
 .km-sg-row:last-child { border-bottom: none; }
 .km-sg-colhead { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--km-text-secondary);
   border-bottom: 1px solid #d8d4cb; padding-bottom: 2px; }
-.km-sg-date { color: var(--km-text-secondary); white-space: nowrap; }
+.km-sg-date { color: var(--km-text-secondary); min-width: 0; overflow-wrap: anywhere; }
 .km-sg-agent, .km-sg-secret { display: flex; flex-direction: column; min-width: 0; }
 .km-sg-agent em, .km-sg-secret em { font-size: 10px; color: var(--km-text-secondary); font-style: normal; }
 .km-sg-detail { color: var(--km-text-secondary); white-space: pre-wrap; }
