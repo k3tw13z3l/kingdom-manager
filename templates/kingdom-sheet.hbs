@@ -263,7 +263,6 @@
           <div class="km-asset-row {{#if isBlocked}}km-asset-blocked{{/if}}{{#if unitSlots}} km-garrison-slot{{/if}}" data-item-id="{{id}}">
             <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}</span>
             <div class="km-asset-pills">
-              {{#unless isResource}}<span class="km-pill km-pill-lvl" title="Building level">Lv {{system.level}}</span>{{/unless}}
               {{#each (statPills system.stats)}}<span class="km-pill {{cssClass}}">{{label}}</span>{{/each}}
               {{#if system.devCost}}<span class="km-pill km-pill-dev">Dev {{system.devCost}}</span>{{/if}}
               {{#if unitSlots}}<span class="km-pill km-pill-slots"><i class="fas fa-home" aria-hidden="true"></i> {{unitSlots}} slot{{#if (gt unitSlots 1)}}s{{/if}}</span>{{/if}}
@@ -306,7 +305,6 @@
             <span class="km-asset-name{{#if warfareActorId}} km-unit-warfare-link{{/if}}">
               {{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if mercenary}}&nbsp;<i class="fas fa-coins km-mercenary-icon" title="Mercenary" aria-hidden="true"></i>{{/if}}
               <span class="km-unit-agent-tag">{{capitalize unitType}}</span>
-              {{#if (eq unitType "army")}}<span class="km-pill km-pill-lvl" title="Unit level">Lv {{system.level}}</span>{{/if}}
               {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{capitalize featureStat}} +{{featureBonus}}</span>{{/if}}
             </span>
             {{#if isGarrisoned}}
@@ -434,6 +432,23 @@
       {{! ── Units ── }}
       <section class="km-card km-units">
         <div class="km-card-label"><i class="fas fa-sword" aria-hidden="true"></i> Units &amp; upkeep</div>
+        {{#each wipUnits}}
+        <div class="km-asset-row km-asset-wip" data-item-id="{{id}}">
+          <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}</span>
+          <div class="km-asset-pills">
+            {{#each (statPills system.stats)}}<span class="km-pill {{cssClass}}">{{label}}</span>{{/each}}
+          </div>
+          <span class="km-badge km-badge-wip"><i class="fas fa-drum" aria-hidden="true"></i> Mustering</span>
+          {{#if isGM}}<div class="km-asset-actions">
+            <button type="button" data-action="editItem"   data-item-id="{{id}}"><i class="fas fa-edit"  aria-hidden="true"></i></button>
+            <button type="button" data-action="deleteItem" data-item-id="{{id}}"><i class="fas fa-trash" aria-hidden="true"></i></button>
+          </div>{{/if}}
+        </div>
+        <div class="km-wip-block">
+          <div class="km-wip-title"><i class="fas fa-drum" aria-hidden="true"></i> {{name}} — muster checks</div>
+          {{> km-wip-checks this}}
+        </div>
+        {{/each}}
         {{#if units}}
         <div class="km-unit-list">
           <div class="km-unit-header">
@@ -447,7 +462,6 @@
           <div class="km-unit-row {{#if isBlocked}}km-asset-blocked{{/if}}" data-item-id="{{id}}"{{#if warfareActorId}} data-warfare-actor-id="{{warfareActorId}}"{{/if}}>
             <span class="km-unit-name{{#if warfareActorId}} km-unit-warfare-link{{/if}}"><i class="{{unitTypeIcon unitType}} km-unit-type-icon" aria-hidden="true"></i> {{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if mercenary}}&nbsp;<i class="fas fa-coins km-mercenary-icon" title="Mercenary" aria-hidden="true"></i>{{/if}}
               <span class="km-unit-agent-tag">{{capitalize unitType}}</span>
-              {{#if (eq unitType "army")}}<span class="km-pill km-pill-lvl" title="Unit level">Lv {{system.level}}</span>{{/if}}
               {{#if isGarrisoned}}<i class="fas fa-home km-garrison-icon" title="Upkeep covered by garrison" aria-hidden="true"></i>{{/if}}
               {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{capitalize featureStat}} +{{featureBonus}}</span>{{/if}}
             </span>
@@ -479,7 +493,7 @@
           {{/if}}
           {{/each}}
         </div>
-        {{else}}<p class="km-empty">No units mustered. Drop unit items here.</p>{{/if}}
+        {{else}}{{#unless wipUnits}}<p class="km-empty">No units mustered. Drop unit items here.</p>{{/unless}}{{/if}}
         {{#each state.ratingDisplay}}{{#if over}}
         <div class="km-consequence-banner">
           <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>

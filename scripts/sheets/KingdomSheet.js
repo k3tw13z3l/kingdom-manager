@@ -708,15 +708,24 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       i.type === "kingdom-manager.asset" && i.system.assetType === "province"
     ).map(i => i.id));
 
-    const orphanedWip = items.filter(i =>
+    const unplacedWip = items.filter(i =>
       i.type === "kingdom-manager.asset"
       && !i.system.buildState?.active
       && !activeProvinceIds.has(i.system.provinceId)
       && !i.system.provinceId
-    ).map(i => ({ id: i.id, name: i.name, system: i.system, isGM }));
+    );
+    // Units without a province (agents, dropped on the Units & upkeep card) muster right there in that card
+    const wipUnits = unplacedWip.filter(i => i.system.assetType === "unit").map(i => ({
+      id: i.id, name: i.name, system: i.system, isMuster: true, journalId: i.system.journalId ?? "",
+      canRoll, isGM,
+      checks: (i.system.buildState?.checks ?? []).map(c => ({ ...c, buildBonus: state.buildBonus[c.stat] ?? 0 })),
+      activateIcon: "fas fa-drum", activateLabel: "Muster unit", passedLabel: "Passed",
+    }));
+    const orphanedWip = unplacedWip.filter(i => i.system.assetType !== "unit")
+      .map(i => ({ id: i.id, name: i.name, system: i.system, isGM }));
 
     return {
-      ...ctx, actor, system: sys, state, provinces, units, rulers, orphanedWip, obstacles,
+      ...ctx, actor, system: sys, state, provinces, units, wipUnits, rulers, orphanedWip, obstacles,
       atrocityPenalty: sys.atrocity > 0 ? 2 + Math.floor(sys.atrocity / 4) : 0,
       canRoll, isGM,
       // Anyone who sees the full sheet (Observer or better) may direct intrigue as a domain action
