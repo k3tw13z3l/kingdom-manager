@@ -501,6 +501,17 @@
 }
 .km-ruler-done .km-rc-checkbox { color: #0F6E56; font-weight: 500; }
 
+/* ── Limited (public) view ────────────────────────────────────────────────── */
+.km-limited { display: flex; flex-direction: column; gap: 10px; }
+.km-limited-head { display: flex; align-items: center; gap: 14px; }
+.km-limited-img { width: 96px; height: 96px; cursor: default; }
+.km-limited-name { font-size: 22px; font-weight: 600; }
+.km-limited-motto { font-style: italic; color: var(--km-text-secondary); }
+.km-limited-rulers { display: flex; flex-wrap: wrap; gap: 10px; }
+.km-limited-ruler { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.km-limited-provinces { margin: 0; padding-left: 18px; }
+.km-rc-known { color: #1D7A56; }
+
 /* ── Intrigue ─────────────────────────────────────────────────────────────── */
 .km-int-relations { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .km-int-rel { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: #f7f5f2;

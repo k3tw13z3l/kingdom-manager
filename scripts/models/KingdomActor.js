@@ -39,6 +39,8 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           action:   new fields.StringField({ initial: "" }),
           target:   new fields.StringField({ initial: "" }),
           agent:    new fields.StringField({ initial: "" }),
+          targetActor:    new fields.StringField({ initial: "" }),
+          targetProvince: new fields.StringField({ initial: "" }),
           dc:       new fields.NumberField({ initial: null, nullable: true, integer: true }),
           outcome:  new fields.StringField({ initial: "" }),
           relation: new fields.StringField({ initial: "" }),
@@ -57,6 +59,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
         name:             new fields.StringField({ initial: "Ruler" }),
         rulerClass:       new fields.StringField({ initial: "" }),
         profBonus:        new fields.NumberField({ initial: 2, integer: true, min: 0 }),
+        known:            new fields.BooleanField({ initial: false }),   // visible to limited viewers (intrigue targets)
         personalTurnUsed: new fields.BooleanField({ initial: false })
       }))
     };

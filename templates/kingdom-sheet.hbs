@@ -1,4 +1,27 @@
 <div class="km-sheet kingdom-manager">
+{{#if limitedView}}
+  <section class="km-card km-limited">
+    <div class="km-limited-head">
+      <img class="km-heraldry-img km-limited-img" src="{{#if system.heraldry}}{{system.heraldry}}{{else}}{{actor.img}}{{/if}}" />
+      <div>
+        <div class="km-limited-name">{{actor.name}}</div>
+        {{#if system.motto}}<div class="km-limited-motto">{{system.motto}}</div>{{/if}}
+      </div>
+    </div>
+    <div class="km-card-label"><i class="fas fa-crown" aria-hidden="true"></i> Known rulers</div>
+    {{#if knownRulers}}
+    <div class="km-limited-rulers">
+      {{#each knownRulers}}
+      <div class="km-limited-ruler"><img class="km-rc-portrait" src="{{actorImg}}" /><span>{{name}}</span></div>
+      {{/each}}
+    </div>
+    {{else}}<p class="km-empty">No known rulers.</p>{{/if}}
+    <div class="km-card-label"><i class="fas fa-map" aria-hidden="true"></i> Provinces</div>
+    {{#if provinceNames}}
+    <ul class="km-limited-provinces">{{#each provinceNames}}<li>{{this}}</li>{{/each}}</ul>
+    {{else}}<p class="km-empty">No known provinces.</p>{{/if}}
+  </section>
+{{else}}
 
   {{! ── Header ── }}
   <header class="km-header">
@@ -135,6 +158,8 @@
         <img class="km-rc-portrait" src="{{actorImg}}" title="{{name}}" />
         {{#if isGM}}
         <div class="km-rc-left-actions">
+          <button type="button" data-action="toggleRulerKnown" data-ruler-id="{{id}}"
+                  class="km-btn-icon km-rc-action-btn {{#if known}}km-rc-known{{/if}}" title="{{#if known}}Visible to limited viewers — click to hide{{else}}Hidden from limited viewers — click to show{{/if}}"><i class="fas {{#if known}}fa-eye{{else}}fa-eye-slash{{/if}}" aria-hidden="true"></i></button>
           <button type="button" data-action="refreshRuler" data-ruler-id="{{id}}"
                   class="km-btn-icon km-rc-action-btn" title="Sync prof &amp; class from actor"><i class="fas fa-sync" aria-hidden="true"></i></button>
           <button type="button" data-action="removeRuler" data-ruler-id="{{id}}"
@@ -542,4 +567,5 @@
 
     </div>
   </div>
+{{/if}}
 </div>

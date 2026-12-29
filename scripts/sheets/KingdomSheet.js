@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, computeIntrigueDC, intrigueTargets, kingdomProvinces } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -17,12 +17,14 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     classes:  ["kingdom-manager", "kingdom-sheet"],
     position: { width: 980, height: 820 },
     window:   { resizable: true },
+    viewPermission: CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED,
     form:     { submitOnChange: true },
     actions: {
       nextTurn:         KingdomSheet._km_nextTurn,
       editImage:        KingdomSheet._km_editImage,
       editHeraldry:     KingdomSheet._km_editHeraldry,
       removeRuler:      KingdomSheet._km_removeRuler,
+      toggleRulerKnown: KingdomSheet._km_toggleRulerKnown,
       refreshRuler:     KingdomSheet._km_refreshRuler,
       addLogEntry:      KingdomSheet._km_addLogEntry,
       removeLogEntry:   KingdomSheet._km_removeLogEntry,
@@ -669,6 +671,11 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     return {
       ...ctx, actor, system: sys, state, provinces, units, rulers, orphanedWip, obstacles,
+      // Viewers below Observer only get the public face of the kingdom
+      limitedView: !actor.testUserPermission(game.user, "OBSERVER"),
+      knownRulers: rulers.filter(r => r.known),
+      provinceNames: items.filter(i => i.system?.assetType === "province")
+        .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map(i => i.name),
       atrocityPenalty: sys.atrocity > 0 ? 2 + Math.floor(sys.atrocity / 4) : 0,
       canRoll, isGM,
       showMoveCost: game.settings.get("kingdom-manager", "showMoveCost"),
@@ -886,6 +893,15 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this.document.update({ "system.rulers": rulers });
   }
 
+  static async _km_toggleRulerKnown(event, target) {
+    if (!game.user.isGM) return;
+    const rulers = foundry.utils.deepClone(this.document.system.rulers);
+    const r = rulers.find(x => x.id === target.dataset.rulerId);
+    if (!r) return;
+    r.known = !r.known;
+    await this.document.update({ "system.rulers": rulers });
+  }
+
   static async _km_refreshRuler(event, target) {
     const rulers = foundry.utils.deepClone(this.document.system.rulers);
     const ruler  = rulers.find(r => r.id === target.dataset.rulerId);
@@ -946,16 +962,24 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const groups = Object.entries(INTRIGUE_CATEGORIES).map(([cat, c]) =>
       `<optgroup label="${c.label}">${INTRIGUE_ACTIONS.filter(a => a.cat === cat)
         .map(a => `<option value="${a.key}">${esc(a.label)}</option>`).join("")}</optgroup>`).join("");
-    const agents = this._intrigueAgents();
+    const agents  = this._intrigueAgents();
+    const targets = intrigueTargets(this.document);
     const content = `
       <div class="form-group"><label>Operation</label><select name="action">${groups}</select></div>
       <p class="hint" id="km-int-hint" style="margin:2px 0 8px;font-size:11px;"></p>
-      <div class="form-group"><label>Target (domain / province / unit / NPC)</label><input type="text" name="target" /></div>
+      <div class="form-group"><label>Target kingdom</label>
+        <select name="targetActor"><option value="">— other / manual —</option>${targets.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></div>
+      <div class="form-group"><label>Target province</label>
+        <select name="targetProvince"><option value="">— whole domain —</option></select></div>
+      <div class="form-group"><label>Relevant stat (secrets)</label>
+        <select name="stat"><option value="military">Military</option><option value="wealth">Wealth</option><option value="social">Social</option><option value="magic">Magic</option></select></div>
+      <div class="form-group"><label>Target note (unit / NPC / place)</label><input type="text" name="target" /></div>
       <div class="form-group"><label>Agent</label>
         <input type="text" name="agent" list="km-int-agents" placeholder="Spy, merchant or diplomat unit" />
         <datalist id="km-int-agents">${agents.map(a => `<option value="${esc(a)}">`).join("")}</datalist></div>
-      <div class="form-group"><label>Opposing domain / province DC</label><input type="number" name="dcBase" value="" /></div>
-      <div class="form-group"><label>Modifier (enemy assets)</label><input type="number" name="dcMod" value="0" /></div>
+      <div class="form-group"><label>Opposing DC (auto-filled from target, editable)</label><input type="number" name="dcBase" value="" /></div>
+      <div class="form-group"><label>Modifier (enemy assets, guards, building level)</label><input type="number" name="dcMod" value="0" /></div>
+      <p class="hint" id="km-int-breakdown" style="margin:2px 0;font-size:11px;"></p>
       <p class="hint" style="margin:2px 0 8px;font-size:11px;">Final DC: <strong id="km-int-dc-total">—</strong></p>
       <div class="form-group"><label>Relation (Influence only)</label>
         <select name="relation"><option value="">—</option>${relations.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select></div>`;
@@ -971,14 +995,36 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           hint.textContent = a ? `${a.hint} (of the target). Agent: spy, merchant or diplomat. ${a.effect}` : "";
         };
         sel.addEventListener("change", update); update();
-        const base = el.querySelector("input[name=dcBase]"), mod = el.querySelector("input[name=dcMod]");
-        const tot  = el.querySelector("#km-int-dc-total");
+        const q = n => el.querySelector(`[name=${n}]`);
+        const base = q("dcBase"), mod = q("dcMod"), tot = el.querySelector("#km-int-dc-total");
+        const brk  = el.querySelector("#km-int-breakdown");
         const calc = () => { tot.textContent = base.value === "" ? "—" : Number(base.value) + Number(mod.value || 0); };
-        base.addEventListener("input", calc); mod.addEventListener("input", calc);
+        const fromTarget = () => {
+          const actor = game.actors.get(q("targetActor").value);
+          if (!actor) { brk.textContent = ""; return; }
+          const { total, parts } = computeIntrigueDC(sel.value, actor, q("targetProvince").value, q("stat").value);
+          base.value = total;
+          if (game.user.isGM) brk.textContent = parts.map(([l, v]) => `${l} ${v >= 0 ? "+" : "−"}${Math.abs(v)}`).join(" · ");
+          calc();
+        };
+        q("targetActor").addEventListener("change", () => {
+          const actor = game.actors.get(q("targetActor").value);
+          q("targetProvince").innerHTML = `<option value="">— whole domain —</option>`
+            + (actor ? kingdomProvinces(actor).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("") : "");
+          fromTarget();
+        });
+        for (const n of ["targetProvince", "stat"]) q(n).addEventListener("change", fromTarget);
+        sel.addEventListener("change", fromTarget);
+        base.addEventListener("input", () => { brk.textContent = ""; calc(); });
+        mod.addEventListener("input", calc);
       },
       ok: { label: "Add", callback: (e, btn) => {
         const f = btn.form.elements;
-        return { action: f.action.value, target: f.target.value.trim(), agent: f.agent.value.trim(),
+        const tActor = game.actors.get(f.targetActor.value), tProv = tActor?.items.get(f.targetProvince.value);
+        const note = f.target.value.trim();
+        const target = [tActor?.name, tProv?.name, note].filter(Boolean).join(" · ");
+        return { action: f.action.value, target, agent: f.agent.value.trim(),
+                 targetActor: f.targetActor.value, targetProvince: f.targetProvince.value,
                  dc: f.dcBase.value === "" ? null : Number(f.dcBase.value) + Number(f.dcMod.value || 0), relation: f.relation.value };
       } },
       rejectClose: false
