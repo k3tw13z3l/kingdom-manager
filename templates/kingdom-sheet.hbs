@@ -16,16 +16,9 @@
       {{/each}}
     </div>
     {{else}}<p class="km-empty">No known rulers.</p>{{/if}}
-    {{#if discoveredSecrets.length}}
+    {{#if secretGroups.length}}
     <div class="km-card-label"><i class="fas fa-user-secret" aria-hidden="true"></i> Discovered secrets</div>
-    <div class="km-limited-secrets">
-      {{#each discoveredSecrets}}
-      <div class="km-limited-secret">
-        <div class="km-limited-secret-head"><strong>{{#if name}}{{name}}{{else}}{{kind}}{{/if}}</strong>{{#if province}} · {{province}}{{/if}} <span>as of {{asOf}} · {{from}}</span></div>
-        <div class="km-limited-secret-text">{{#if name}}{{summary}}{{else}}{{text}}{{/if}}</div>
-      </div>
-      {{/each}}
-    </div>
+    {{> km-secret-groups groups=secretGroups}}
     {{/if}}
     <div class="km-card-label"><i class="fas fa-map" aria-hidden="true"></i> Provinces</div>
     {{#if provinceNames}}
@@ -520,13 +513,7 @@
         {{#if intrigue.hasSecrets}}
         <div class="km-int-secrets">
           <div class="km-card-label"><i class="fas fa-key" aria-hidden="true"></i> Discovered secrets</div>
-          {{#each intrigue.secrets}}
-          <div class="km-int-secret">
-            <div class="km-int-secret-head"><strong>{{#if name}}{{name}}{{else}}{{kind}}{{/if}}</strong> · {{where}} <span>as of {{asOf}}</span>
-              {{#if ../canIntrigue}}<button type="button" data-action="removeSecret" data-secret-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}</div>
-            <div class="km-int-secret-text">{{#if name}}{{summary}}{{else}}{{text}}{{/if}}</div>
-          </div>
-          {{/each}}
+          {{> km-secret-groups groups=intrigue.secretGroups}}
         </div>
         {{/if}}
 

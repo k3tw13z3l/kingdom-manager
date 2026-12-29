@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, snapshotSummary, revealIntel, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, revealIntel, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -622,11 +622,32 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   // ── Context ────────────────────────────────────────────────────────────────
 
+  /** Public view: heraldry, known rulers, province names and what the viewer's own kingdoms have discovered. */
+  _prepareLimitedContext(ctx, actor, items) {
+    const sys = actor.system;
+    const knownRulers = (sys.rulers ?? []).filter(r => r.known).map(r => ({
+      name: r.name, actorImg: game.actors.find(a => a.name === r.name)?.img ?? "icons/svg/mystery-man.svg",
+    }));
+    const mine = game.actors
+      .filter(a => a.type === "kingdom-manager.kingdom" && a.id !== actor.id && a.testUserPermission(game.user, "OBSERVER"));
+    const secretGroups = buildSecretGroups(
+      mine.flatMap(a => (a.system.intrigue?.secrets ?? []).filter(x => x.targetActor === actor.id).map(secret => ({ secret, source: a }))),
+      { showDomain: false, canRemove: false });
+    const provinceNames = items.filter(i => i.system?.assetType === "province" && i.system.terrainType !== "realm")
+      .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+      .map(i => ({ name: i.name, terrain: i.system.terrain?.label ?? "" }));
+    return { ...ctx, actor, system: { heraldry: sys.heraldry, motto: sys.motto }, limitedView: true, knownRulers, secretGroups, provinceNames };
+  }
+
   async _prepareContext(options) {
     const ctx   = await super._prepareContext(options);
     const actor = ctx.actor ?? this.document;
     const sys   = actor.system;
     const items = actor.items?.contents ?? [];
+
+    // Below Observer the sheet is the public face only: skip the heavy state/province/unit work entirely.
+    this._limitedView = !actor.testUserPermission(game.user, "OBSERVER");
+    if (this._limitedView) return this._prepareLimitedContext(ctx, actor, items);
 
     let state = { ratings: zeroStats(), upkeep: zeroStats(), headroom: zeroStats(), buildBonus: zeroStats(), provinces: [] };
     try { state = this._stateCache = sys.computeState(items); } catch(e) { console.error("KM | computeState error:", e); }
@@ -696,18 +717,6 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     return {
       ...ctx, actor, system: sys, state, provinces, units, rulers, orphanedWip, obstacles,
-      // Viewers below Observer only get the public face of the kingdom
-      limitedView: (this._limitedView = !actor.testUserPermission(game.user, "OBSERVER")),
-      knownRulers: rulers.filter(r => r.known),
-      discoveredSecrets: game.actors
-        .filter(a => a.type === "kingdom-manager.kingdom" && a.id !== actor.id && a.testUserPermission(game.user, "OBSERVER"))
-        .flatMap(a => (a.system.intrigue?.secrets ?? []).filter(x => x.targetActor === actor.id)
-          .map(x => ({ kind: x.kind, text: x.text, turn: x.turn, from: a.name, name: x.name,
-                       summary: x.itemId ? snapshotSummary(x.snapshot) : "", asOf: x.itemId ? `T${x.learnedAt}` : x.turn,
-                       province: actor.items.get(x.targetProvince)?.name ?? "" }))),
-      provinceNames: items.filter(i => i.system?.assetType === "province" && i.system.terrainType !== "realm")
-        .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
-        .map(i => ({ name: i.name, terrain: i.system.terrain?.label ?? "" })),
       atrocityPenalty: sys.atrocity > 0 ? 2 + Math.floor(sys.atrocity / 4) : 0,
       canRoll, isGM,
       // Anyone who sees the full sheet (Observer or better) may direct intrigue as a domain action
@@ -974,7 +983,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         id: op.id, label: a?.label ?? op.action, hint: a?.hint, effect: a?.effect,
         catIcon: cat.icon, catLabel: cat.label, target: op.target, agent: op.agent,
         dc: op.dc, turn: op.turn, relation: op.relation, outcome: op.outcome,
-        canRecord: !!(SECRET_KINDS[op.action] && op.targetActor && ["success", "critSuccess"].includes(op.outcome)),
+        canRecord: !!(SECRET_KINDS[op.action] && op.targetActor && !op.revealed && ["success", "critSuccess"].includes(op.outcome)),
         outcomeLabel: INTRIGUE_OUTCOMES[op.outcome]?.label ?? "",
         outcomes: Object.entries(INTRIGUE_OUTCOMES).map(([key, o]) => ({ key, ...o, active: op.outcome === key })),
       };
@@ -984,13 +993,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       canDown: r.level > 0, canUp: r.level < RELATION_LEVELS.length - 1,
       levelClass: `km-rel-${r.level}`,
     }));
-    const secrets = (intr.secrets ?? []).map(x => {
-      const ta = game.actors.get(x.targetActor);
-      return { id: x.id, kind: x.kind, text: x.text, turn: x.turn, name: x.name,
-        summary: x.itemId ? snapshotSummary(x.snapshot) : "", asOf: x.itemId ? `T${x.learnedAt}` : x.turn,
-        where: [ta?.name ?? "?", ta?.items.get(x.targetProvince)?.name].filter(Boolean).join(" · ") };
-    });
-    return { ops, relations, secrets, hasSecrets: secrets.length > 0, hasOps: ops.length > 0, hasRelations: relations.length > 0 };
+    const secretGroups = buildSecretGroups((intr.secrets ?? []).map(secret => ({ secret, source: null })),
+      { showDomain: true, canRemove: game.user.isGM || this.document.testUserPermission(game.user, "OBSERVER") });
+    return { ops, relations, secretGroups, hasSecrets: secretGroups.length > 0, hasOps: ops.length > 0, hasRelations: relations.length > 0 };
   }
 
   static async _km_addIntrigueOp(event, target) {
@@ -1041,6 +1046,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const brk  = el.querySelector("#km-int-breakdown");
         const calc = () => { tot.textContent = base.value === "" ? "—" : Number(base.value) + Number(mod.value || 0); };
         const okBtn = el.querySelector("button[data-action=ok]");
+        const stateCache = new Map();
         const refreshAgents = () => {
           const t = game.actors.get(q("targetActor").value);
           const list = eligibleAgents(this.document, sel.value, t, q("targetProvince").value);
@@ -1057,7 +1063,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           const actor = game.actors.get(q("targetActor").value);
           if (!actor) { brk.textContent = ""; return; }
           const { total, parts } = computeIntrigueDC(sel.value, actor, q("targetProvince").value, q("stat").value,
-            this.document.items.get(q("agentId").value)?.system.unitType ?? null);
+            this.document.items.get(q("agentId").value)?.system.unitType ?? null, stateCache);
           base.value = total;
           if (game.user.isGM) brk.textContent = parts.map(([l, v]) => `${l} ${v >= 0 ? "+" : "−"}${Math.abs(v)}`).join(" · ");
           calc();
@@ -1192,12 +1198,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** Ask the GM client to reveal intel (random pick / refresh), so players never see the candidates. */
   async _requestIntel(op, params) {
-    const agent = op.agentId ? this.document.items.get(op.agentId) : null;
-    const payload = {
-      sourceId: this.document.id, targetId: op.targetActor, provinceId: op.targetProvince ?? "",
-      count: Math.max(1, 2 + (agent?.system.unitFeatureBonus ?? 0)),
-      turn: this.document.system.turn.number, userId: game.userId, ...params,
-    };
+    // Only the operation id travels: the GM derives target, province and amount from the stored operation.
+    const payload = { sourceId: this.document.id, opId: op.id, userId: game.userId, ...params };
     if (game.user.isGM) return revealIntel(payload);
     if (!game.users.activeGM) return ui.notifications.warn("A GM must be connected to reveal intel. Use the Record secret / roll again later.");
     game.socket.emit("module.kingdom-manager", { action: "revealIntel", ...payload });
@@ -1211,7 +1213,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       window: { title: "Record discovered secret" },
       content: `<p style="font-size:12px;">${esc(op.target)}</p>
         <div class="form-group"><label>What was uncovered</label>
-          <select name="kind">${SECRET_KINDS[op.action].map(k => `<option>${esc(k)}</option>`).join("")}</select></div>
+          <select name="kind">${SECRET_KINDS[op.action].map(k => `<option value="${k}">${esc(KIND_DEFS[k].label)}</option>`).join("")}</select></div>
         <p class="hint" id="km-pick-note" style="font-size:11px;display:none;">Random, not-yet-known items are revealed by the GM client — you don't choose which.</p>
         <div class="form-group" id="km-text-row"><label>Details</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
       render: (ev, dialog) => {
@@ -1233,7 +1235,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const sys = this.document.system;
     const secrets = foundry.utils.deepClone(sys.intrigue?.secrets ?? []);
     secrets.push({ id: foundry.utils.randomID(), targetActor: op.targetActor, targetProvince: op.targetProvince ?? "",
-      kind: res.kind, text: res.text, turn: sys.turn.label || `T${sys.turn.number}`, learnedAt: sys.turn.number });
+      kind: res.kind, text: res.text, agent: op.agent ?? "", turn: sys.turn.label || `T${sys.turn.number}`, learnedAt: sys.turn.number });
     await this._updateActor({ "system.intrigue.secrets": secrets });
   }
 

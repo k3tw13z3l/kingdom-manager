@@ -55,8 +55,9 @@ export const INTRIGUE_OUTCOMES = {
 
 export const RELATION_LEVELS = ["Hostile", "Unfriendly", "Indifferent", "Friendly", "Helpful"];
 
+const ACTION_BY_KEY = new Map(INTRIGUE_ACTIONS.map(a => [a.key, a]));
 export function intrigueAction(key) {
-  return INTRIGUE_ACTIONS.find(a => a.key === key);
+  return ACTION_BY_KEY.get(key);
 }
 
 const STAT_NAMES = { military: "Military", wealth: "Wealth", social: "Social", magic: "Magic" };
@@ -82,9 +83,11 @@ function provinceBonus(prov, stat) {
  * feature bonus is added; for a province target only units stationed in that province count.
  * Returns { total, parts: [[label, value], ...] }.
  */
-export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType = null) {
+export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType = null, stateCache = null) {
   const action = intrigueAction(actionKey);
-  const state  = actor.system.computeState(actor.items.contents);
+  // The dialog recomputes on every input; pass a Map to compute each target's state only once.
+  let state = stateCache?.get(actor.id);
+  if (!state) { state = actor.system.computeState(actor.items.contents); stateCache?.set(actor.id, state); }
   const prov   = provinceId ? state.provinces.find(p => p.id === provinceId) : null;
   const bonus  = (scope, st) => (scope === "province" && prov) ? provinceBonus(prov, st) : state.buildBonus[st] ?? 0;
   const where  = prov ? prov.name : "domain";
@@ -155,19 +158,38 @@ function kingdomProvincesAll(actor) {
   return actor.items.filter(i => i.system.assetType === "province");
 }
 
-/** What a successful espionage operation can uncover (one pick per success). */
-export const SECRET_KINDS = {
-  "minor-secrets": ["Embassies, treaties & allies", "Unknown physical assets", "Unknown resource assets", "Minor trade secret"],
-  "major-secrets": ["Army units", "Custom assets / Mebhaighl sources", "Domain modifiers", "Trade secret"],
-  "vital-secrets": ["Secret ways into fortifications", "Ruler level & magic items", "Major trade secret"],
+/**
+ * Everything a successful espionage operation can uncover. Entries are stored by id, so labels can change freely.
+ * `pick` = reveal random not-yet-known items of the target (assetType / unitTypes) instead of free text.
+ */
+export const KIND_DEFS = {
+  allies:           { label: "Embassies, treaties & allies" },
+  "physical-assets": { label: "Unknown physical assets", noun: "physical assets", pick: { assetType: "asset" } },
+  "resource-assets": { label: "Unknown resource assets", noun: "resource assets", pick: { assetType: "resource" } },
+  "minor-trade":     { label: "Minor trade secret" },
+  "army-units":      { label: "Army units",             noun: "army units",      pick: { assetType: "unit", unitTypes: ["army", "garrison"] } },
+  "custom-assets":   { label: "Custom assets / Mebhaighl sources" },
+  "domain-mods":     { label: "Domain modifiers" },
+  "trade":           { label: "Trade secret" },
+  "fortifications":  { label: "Secret ways into fortifications" },
+  "rulers":          { label: "Ruler level & magic items" },
+  "major-trade":     { label: "Major trade secret" },
 };
 
-/** Secret kinds that reveal random, not-yet-known items of the target instead of free text. */
-export const PICK_KINDS = {
-  "Unknown physical assets": { assetType: "asset" },
-  "Unknown resource assets": { assetType: "resource" },
-  "Army units":              { assetType: "unit", unitTypes: ["army", "garrison"] },
+/** Kind ids each secrets operation may uncover (one pick per success). */
+export const SECRET_KINDS = {
+  "minor-secrets": ["allies", "physical-assets", "resource-assets", "minor-trade"],
+  "major-secrets": ["army-units", "custom-assets", "domain-mods", "trade"],
+  "vital-secrets": ["fortifications", "rulers", "major-trade"],
 };
+
+/** Kinds that reveal random items, keyed by id. */
+export const PICK_KINDS = Object.fromEntries(Object.entries(KIND_DEFS).filter(([, d]) => d.pick).map(([id, d]) => [id, d.pick]));
+
+/** Display label for a stored kind — falls back to the raw text for entries saved before kinds had ids. */
+export function kindLabel(kind) {
+  return KIND_DEFS[kind]?.label ?? kind;
+}
 
 const STAT_ORDER = ["military", "wealth", "social", "magic"];
 
@@ -196,20 +218,32 @@ export function snapshotSummary(snap = {}) {
 }
 
 /**
- * GM-side: reveal intel from `target` to `source`. Runs on the GM's client so the picker never sees the
- * candidates. mode "discover": count random not-yet-known items of `kind`; mode "rescout": refresh the
- * count oldest known entries (updates snapshot in place; a vanished item is marked as gone).
+ * GM-side: pay out the intel of a successful operation. Runs on the GM's client so the picker never sees the
+ * candidates. Everything is derived from the operation stored on the source kingdom — target, province, number
+ * of items (2 + the agent's bonus) and the allowed kind — so a client can only ask for what its operation earned,
+ * and only once (`revealed`). Foundry sockets can't authenticate the sender, so `userId` is checked against the
+ * permissions the operation requires.
+ * mode "discover": random not-yet-known items of `kind`; mode "rescout": refresh the oldest known entries
+ * in place (a vanished item is marked as gone).
  */
-export async function revealIntel({ sourceId, targetId, mode, kind = "", count = 2, provinceId = "", turn = 0, userId = null }) {
-  const source = game.actors.get(sourceId), target = game.actors.get(targetId);
-  if (!source || !target) return;
-  const secrets = foundry.utils.deepClone(source.system.intrigue?.secrets ?? []);
-  const known = secrets.filter(x => x.targetActor === targetId && x.itemId);
+export async function revealIntel({ sourceId, opId, mode, kind = "", userId = null }) {
+  const source = game.actors.get(sourceId);
+  const op = source?.system.intrigue?.ops.find(o => o.id === opId);
+  const target = op ? game.actors.get(op.targetActor) : null;
+  if (!target || op.revealed || !["success", "critSuccess"].includes(op.outcome)) return;
+  const user = game.users.get(userId);
+  if (!user?.isGM && !(source.testUserPermission(user, "OBSERVER") && target.testUserPermission(user, "LIMITED"))) return;
+  if (mode === "discover" ? !(SECRET_KINDS[op.action]?.includes(kind) && PICK_KINDS[kind]) : op.action !== "rescout") return;
+
+  const provinceId = op.targetProvince ?? "";
+  const count  = Math.max(1, 2 + (source.items.get(op.agentId)?.system.unitFeatureBonus ?? 0));
+  const turn   = source.system.turn.number;
+  const secrets = foundry.utils.deepClone(source.system.intrigue.secrets ?? []);
+  const known = secrets.filter(x => x.targetActor === target.id && x.itemId);
   let added = 0, updated = 0;
 
   if (mode === "discover") {
     const rule = PICK_KINDS[kind];
-    if (!rule) return;
     const knownIds = new Set(known.map(x => x.itemId));
     const pool = target.items.filter(i => {
       const d = i.system;
@@ -218,16 +252,16 @@ export async function revealIntel({ sourceId, targetId, mode, kind = "", count =
       if (rule.assetType !== "resource" && !d.buildState?.active) return false;
       return !provinceId || d.provinceId === provinceId;
     });
-    for (let i = pool.length - 1; i > 0; i--) {            // Fisher–Yates shuffle
-      const j = Math.floor(Math.random() * (i + 1));
+    const take = Math.min(count, pool.length);
+    for (let i = 0; i < take; i++) {                       // partial Fisher–Yates: only shuffle what is taken
+      const j = i + Math.floor(Math.random() * (pool.length - i));
       [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    for (const item of pool.slice(0, count)) {
-      secrets.push({ id: foundry.utils.randomID(), targetActor: targetId, targetProvince: item.system.provinceId ?? "",
-        kind, text: "", itemId: item.id, name: item.name, snapshot: snapshotItem(item, target), learnedAt: turn });
+      const item = pool[i];
+      secrets.push({ id: foundry.utils.randomID(), targetActor: target.id, targetProvince: item.system.provinceId ?? "",
+        kind, text: "", agent: op.agent ?? "", itemId: item.id, name: item.name, snapshot: snapshotItem(item, target), learnedAt: turn });
       added++;
     }
-  } else if (mode === "rescout") {
+  } else {
     const scope = known.filter(x => !provinceId || x.targetProvince === provinceId)
       .sort((a, b) => (a.learnedAt ?? 0) - (b.learnedAt ?? 0)).slice(0, count);
     for (const entry of scope) {
@@ -239,13 +273,46 @@ export async function revealIntel({ sourceId, targetId, mode, kind = "", count =
     }
   }
 
-  if (added || updated) await source.update({ "system.intrigue.secrets": secrets });
+  // Mark the operation paid out in the same write, so it can't be claimed twice
+  const ops = foundry.utils.deepClone(source.system.intrigue.ops);
+  ops.find(o => o.id === opId).revealed = true;
+  await source.update({ "system.intrigue.secrets": secrets, "system.intrigue.ops": ops });
+
   const text = mode === "discover"
-    ? (added ? `Your agents uncovered ${added} ${kind.toLowerCase().replace("unknown ", "")} of ${target.name}.` : `Nothing new to uncover in ${target.name}.`)
+    ? (added ? `Your agents uncovered ${added} ${KIND_DEFS[kind].noun} of ${target.name}.` : `Nothing new to uncover in ${target.name}.`)
     : (updated ? `Rescouted ${updated} known item${updated > 1 ? "s" : ""} of ${target.name}.` : `Nothing known of ${target.name} to rescout yet.`);
-  if (userId) {
-    if (userId === game.userId) ui.notifications.info(text);
-    else game.socket.emit("module.kingdom-manager", { action: "intelResult", userId, text });
-  }
+  if (user.id === game.userId) ui.notifications.info(text);
+  else game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
   return { added, updated };
+}
+
+/**
+ * Group secrets for display: domain → province → entries (newest first).
+ * `items` = [{ secret, source }] where `source` is the kingdom that holds the secret.
+ * Each row: id, title, kind, detail, asOf, agent, from, canRemove.
+ */
+export function buildSecretGroups(items, { showDomain = true, canRemove = false } = {}) {
+  const domains = new Map();
+  for (const { secret: x, source } of items) {
+    const ta = game.actors.get(x.targetActor);
+    const domainName = ta?.name ?? "Unknown domain";
+    const provName = x.targetProvince
+      ? (ta?.items.get(x.targetProvince)?.name ?? x.snapshot?.province ?? "Unknown province")
+      : "Whole domain";
+    const domain = domains.get(domainName) ?? domains.set(domainName, new Map()).get(domainName);
+    const rows = domain.get(provName) ?? domain.set(provName, []).get(provName);
+    rows.push({
+      id: x.id, title: x.name || kindLabel(x.kind), kind: x.name ? kindLabel(x.kind) : "",
+      detail: x.itemId ? snapshotSummary(x.snapshot) : x.text,
+      asOf: x.itemId ? `T${x.learnedAt}` : x.turn, order: x.learnedAt ?? 0,
+      agent: x.agent ?? "", from: source?.name ?? "", canRemove,
+    });
+  }
+  const byName = (a, b) => a.localeCompare(b);
+  return [...domains.keys()].sort(byName).map(domainName => ({
+    domain: domainName, showDomain,
+    provinces: [...domains.get(domainName).keys()]
+      .sort((a, b) => (a === "Whole domain" ? -1 : b === "Whole domain" ? 1 : byName(a, b)))
+      .map(name => ({ name, rows: domains.get(domainName).get(name).sort((a, b) => b.order - a.order) })),
+  }));
 }

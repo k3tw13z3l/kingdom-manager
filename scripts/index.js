@@ -101,12 +101,11 @@ function applyDarkMode(enabled) {
 }
 
 Hooks.once("ready", () => {
-  game.socket.on("module.kingdom-manager", async (data) => {
-    if (data.action === "intelResult") {
-      if (data.userId === game.userId) ui.notifications.info(data.text);
-      return;
-    }
-    if (!game.user.isGM) return;
+  // GM-side requests run one after another: a player's update and the reveal that depends on it
+  // arrive back to back, and the reveal must see the update's result.
+  let queue = Promise.resolve();
+
+  async function handle(data) {
     if (data.action === "revealIntel") return revealIntel(data);
     if (data.action === "updateItem") {
       const item = game.actors.get(data.actorId)?.items.get(data.itemId);
@@ -122,5 +121,14 @@ Hooks.once("ready", () => {
       if (item)  await item.update(data.itemUpdates);
       if (actor) await actor.update(data.actorUpdates);
     }
+  }
+
+  game.socket.on("module.kingdom-manager", (data) => {
+    if (data.action === "intelResult") {
+      if (data.userId === game.userId) ui.notifications.info(data.text);
+      return;
+    }
+    if (!game.user.isGM) return;
+    queue = queue.then(() => handle(data)).catch(err => console.error("Kingdom Manager | socket request failed", data.action, err));
   });
 });

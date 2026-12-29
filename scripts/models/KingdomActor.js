@@ -44,6 +44,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           targetProvince: new fields.StringField({ initial: "" }),
           dc:       new fields.NumberField({ initial: null, nullable: true, integer: true }),
           outcome:  new fields.StringField({ initial: "" }),
+          revealed: new fields.BooleanField({ initial: false }),   // GM has already paid out this operation's intel
           relation: new fields.StringField({ initial: "" }),
           turn:     new fields.StringField({ initial: "" }),
         })),
@@ -54,6 +55,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           targetProvince: new fields.StringField({ initial: "" }),
           kind:           new fields.StringField({ initial: "" }),
           text:           new fields.StringField({ initial: "" }),
+          agent:          new fields.StringField({ initial: "" }),    // agent unit that found it
           itemId:         new fields.StringField({ initial: "" }),    // the target's item this entry points at (empty for free-text secrets)
           name:           new fields.StringField({ initial: "" }),    // name as learned
           snapshot:       new fields.ObjectField({ initial: {} }),    // values as learned — deliberately not live

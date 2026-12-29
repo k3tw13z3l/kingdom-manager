@@ -112,6 +112,28 @@ export function registerHelpers() {
 </div>\
 {{/if}}`);
 
+  // Discovered secrets grouped domain → province → rows. Context: { groups } (see buildSecretGroups).
+  Handlebars.registerPartial("km-secret-groups", `\
+{{#each groups}}\
+<div class="km-sg-domain">\
+{{#if showDomain}}<div class="km-sg-domain-head"><i class="fas fa-flag" aria-hidden="true"></i> {{domain}}</div>{{/if}}\
+{{#each provinces}}\
+<div class="km-sg-province">\
+<div class="km-sg-province-head"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> {{name}}</div>\
+<div class="km-sg-row km-sg-colhead"><span>Date</span><span>Agent</span><span>Secret</span><span></span></div>\
+{{#each rows}}\
+<div class="km-sg-row">\
+<span class="km-sg-date">{{asOf}}</span>\
+<span class="km-sg-agent">{{#if agent}}{{agent}}{{else}}—{{/if}}{{#if from}}<em>{{from}}</em>{{/if}}</span>\
+<span class="km-sg-secret"><strong>{{title}}</strong>{{#if kind}}<em>{{kind}}</em>{{/if}}{{#if detail}}<span class="km-sg-detail">{{detail}}</span>{{/if}}</span>\
+<span class="km-sg-actions">{{#if canRemove}}<button type="button" data-action="removeSecret" data-secret-id="{{id}}" class="km-btn-icon km-int-del" title="Remove"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}</span>\
+</div>\
+{{/each}}\
+</div>\
+{{/each}}\
+</div>\
+{{/each}}`);
+
   // Upgrade-in-progress row + WIP block. Context: the upgrade object itself.
   Handlebars.registerPartial("km-upgrade-wip", `\
 <div class="km-asset-row km-asset-wip km-upgrade-row" data-item-id="{{id}}">\
