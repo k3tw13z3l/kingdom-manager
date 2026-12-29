@@ -42,6 +42,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           agentId:  new fields.StringField({ initial: "" }),
           targetActor:    new fields.StringField({ initial: "" }),
           targetProvince: new fields.StringField({ initial: "" }),
+          targetItem:     new fields.StringField({ initial: "" }),   // a discovered item of the target this operation aims at
           dc:       new fields.NumberField({ initial: null, nullable: true, integer: true }),
           outcome:  new fields.StringField({ initial: "" }),
           revealed: new fields.BooleanField({ initial: false }),   // GM has already paid out this operation's intel

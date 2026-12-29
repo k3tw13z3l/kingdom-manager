@@ -399,3 +399,19 @@ export async function createObstacle({ sourceId, opId, variant, buildingId = "",
   await source.update({ "system.intrigue.ops": ops });
   notify(`Your agents caused a ${blocked ? `${v.name} obstacle on ${blocked.name}` : label + " obstacle"} in ${province.name} (score ${score}).`);
 }
+
+/** Operations that aim at one of the target's units / buildings, and which kind of discovered item fits. */
+const TARGET_ITEM_TYPES = { "sap-morale": ["unit"], "desertion": ["unit"], "switch-side": ["unit"], "sabotage-bldg": ["asset"] };
+
+/**
+ * Items of `target` that `source` has discovered and that suit the operation (all of them for operations
+ * without a specific item type), optionally limited to a province. Built from the stored snapshots only.
+ */
+export function discoveredTargets(source, targetId, actionKey, provinceId = "") {
+  const types = TARGET_ITEM_TYPES[actionKey];
+  return (source.system.intrigue?.secrets ?? [])
+    .filter(x => x.targetActor === targetId && x.itemId && !x.snapshot?.destroyed
+      && (!provinceId || x.targetProvince === provinceId)
+      && (!types || types.includes(x.snapshot?.assetType)))
+    .map(x => ({ id: x.itemId, name: x.name, summary: snapshotSummary(x.snapshot) }));
+}

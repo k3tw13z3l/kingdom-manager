@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, revealIntel, createObstacle, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, discoveredTargets, revealIntel, createObstacle, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -1021,7 +1021,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         <select name="targetProvince"><option value="">— whole domain —</option></select></div>
       <div class="form-group"><label>Relevant stat (secrets)</label>
         <select name="stat"><option value="military">Military</option><option value="wealth">Wealth</option><option value="social">Social</option><option value="magic">Magic</option></select></div>
-      <div class="form-group"><label>Target note (unit / NPC / place)</label><input type="text" name="target" /></div>
+      <div class="form-group"><label>Target (discovered units / assets)</label>
+        <select name="targetItem"><option value="">— none / other —</option></select></div>
+      <div class="form-group"><label>Note (NPC, place, other)</label><input type="text" name="target" /></div>
       <div class="form-group"><label>Agent (must be in the target)</label>
         <select name="agentId"></select></div>
       <p class="hint" id="km-int-agent-note" style="margin:2px 0 8px;font-size:11px;"></p>
@@ -1049,6 +1051,12 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const calc = () => { tot.textContent = base.value === "" ? "—" : Number(base.value) + Number(mod.value || 0); };
         const okBtn = el.querySelector("button[data-action=ok]");
         const stateCache = new Map();
+        const refreshTargetItems = () => {
+          const itemSel = q("targetItem"), prev = itemSel.value;
+          const list = q("targetActor").value ? discoveredTargets(this.document, q("targetActor").value, sel.value, q("targetProvince").value) : [];
+          itemSel.innerHTML = `<option value="">— none / other —</option>` + list.map(t => `<option value="${t.id}">${esc(t.name)} — ${esc(t.summary)}</option>`).join("");
+          if (list.some(t => t.id === prev)) itemSel.value = prev;
+        };
         const refreshAgents = () => {
           const t = game.actors.get(q("targetActor").value);
           const list = eligibleAgents(this.document, sel.value, t, q("targetProvince").value);
@@ -1062,6 +1070,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         };
         const fromTarget = () => {
           refreshAgents();
+          refreshTargetItems();
           const actor = game.actors.get(q("targetActor").value);
           if (!actor) { brk.textContent = ""; return; }
           const { total, parts } = computeIntrigueDC(sel.value, actor, q("targetProvince").value, q("stat").value,
@@ -1086,14 +1095,16 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const f = btn.form.elements;
         const tActor = game.actors.get(f.targetActor.value), tProv = tActor?.items.get(f.targetProvince.value);
         const note = f.target.value.trim();
-        const target = [tActor?.name, tProv?.name, note].filter(Boolean).join(" · ");
+        const tItem = f.targetItem.value;
+        const itemName = tItem ? discoveredTargets(this.document, f.targetActor.value, f.action.value).find(t => t.id === tItem)?.name : "";
+        const target = [tActor?.name, tProv?.name, itemName, note].filter(Boolean).join(" · ");
         const agentItem = this.document.items.get(f.agentId.value);
         if (!agentItem) { ui.notifications.warn("An intrigue operation needs an available agent."); return null; }
         if (OBSTACLE_EFFECTS[f.action.value] && !(f.targetActor.value && f.targetProvince.value)) {
           ui.notifications.warn("This operation causes an obstacle: choose a target kingdom and province."); return null;
         }
         return { action: f.action.value, target, agent: agentItem.name, agentId: agentItem.id,
-                 targetActor: f.targetActor.value, targetProvince: f.targetProvince.value,
+                 targetActor: f.targetActor.value, targetProvince: f.targetProvince.value, targetItem: tItem,
                  dc: f.dcBase.value === "" ? null : Number(f.dcBase.value) + Number(f.dcMod.value || 0), relation: f.relation.value };
       } },
       rejectClose: false
@@ -1224,13 +1235,15 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return ui.notifications.warn("You haven't discovered any building in that province yet — uncover physical assets first.");
 
     let variant = variants[0]?.id, buildingId = "";
-    if (variants.length > 1 || effect.building) {
+    const chosen = effect.building && buildings.find(b => b.id === op.targetItem);   // already picked when the operation was started
+    if (chosen) buildingId = chosen.id;
+    if (variants.length > 1 || (effect.building && !chosen)) {
       const esc = foundry.utils.escapeHTML ?? (t => t);
       const res = await DialogV2.prompt({
         window: { title: "Cause obstacle" },
         content: `<p style="font-size:12px;">${esc(op.target)}</p>
           ${variants.length > 1 ? `<div class="form-group"><label>Obstacle</label><select name="variant">${variants.map(v => `<option value="${v.id}">${OBSTACLE_STAT_LABEL[v.stat]} (${esc(v.name)})</option>`).join("")}</select></div>` : ""}
-          ${effect.building ? `<div class="form-group"><label>Building</label><select name="building">${buildings.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></div>` : ""}`,
+          ${effect.building && !chosen ? `<div class="form-group"><label>Building</label><select name="building">${buildings.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></div>` : ""}`,
         ok: { label: "Cause", callback: (e, btn) => ({ variant: btn.form.elements.variant?.value ?? variants[0].id, buildingId: btn.form.elements.building?.value ?? "" }) },
         rejectClose: false
       });
