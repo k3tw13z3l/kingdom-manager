@@ -41,6 +41,52 @@ export const OBSTACLE_STATS = {
   magic:    "Magic",
 };
 
+/**
+ * Every obstacle either hits one domain stat (a named kind below) or blocks an asset. Each is checked against one kingdom stat and is resolved by units of a matching type
+ * (rulers resolve any obstacle through the stat, with their class proficiency).
+ */
+export const OBSTACLE_TYPES = {
+  disorder:   { label: "Disorder",   stat: "military" },
+  uprising:   { label: "Uprising",   stat: "military" },
+  poverty:    { label: "Poverty",    stat: "wealth"   },
+  despair:    { label: "Despair",    stat: "social"   },
+  corruption: { label: "Corruption", stat: "social"   },
+  ignorance:  { label: "Ignorance",  stat: "magic"    },
+  // Blocks one of the domain's assets (its supply scores) instead of lowering a rating; the checked stat is chosen freely
+  blocking:   { label: "Blocks an asset", stat: null },
+};
+
+/** Unit type → the obstacle type it resolves. */
+export const UNIT_RESOLVES = {
+  guardsman: "disorder", garrison: "disorder", army: "uprising",
+  merchant: "poverty", prophet: "despair", magistrate: "corruption", sage: "ignorance",
+};
+
+/** Unit types with an intrigue bonus (not tied to a kingdom stat). */
+export const INTRIGUE_BONUS_TYPES = ["spy", "diplomat", "merchant"];
+
+/**
+ * Obstacle types a unit can resolve. An army unit sitting in a garrison can also quench Disorder,
+ * but only in the province of that garrison (the caller checks the location).
+ */
+export function unitResolvesTypes(system, garrisoned = false) {
+  const base = UNIT_RESOLVES[system.unitType ?? "army"];
+  const out = base ? [base] : [];
+  if (garrisoned && (system.unitType ?? "army") === "army" && !out.includes("disorder")) out.push("disorder");
+  return out;
+}
+
+/** How a unit's single bonus is presented: { label, stat (for colour), bonus } or null when it has none. */
+export function unitFeatureInfo(system, garrisoned = false) {
+  const bonus = system.unitFeatureBonus ?? 0;
+  const types = unitResolvesTypes(system, garrisoned);
+  const legacy = system.unitFeatureStat && !types.length && !INTRIGUE_BONUS_TYPES.includes(system.unitType);
+  if (!bonus && !legacy) return null;
+  if (types.length) return { label: types.map(t => OBSTACLE_TYPES[t].label).join(" / "), stat: OBSTACLE_TYPES[types[0]].stat, bonus };
+  if (INTRIGUE_BONUS_TYPES.includes(system.unitType)) return { label: "Intrigue", stat: "", bonus };
+  return { label: system.unitFeatureStat.charAt(0).toUpperCase() + system.unitFeatureStat.slice(1), stat: system.unitFeatureStat, bonus };
+}
+
 /** Army unit level (0–4) by experience */
 export const EXP_LEVEL = { levy: 0, regular: 1, veteran: 2, elite: 3, superElite: 4 };
 
@@ -113,6 +159,8 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
       obstacleLevel:  new fields.NumberField({ initial: 1, integer: true, min: 0, max: 6 }),
       obstacleBaseDC: new fields.NumberField({ initial: 14, integer: true, min: 1 }),
       obstacleStat:   new fields.StringField({ initial: "social", choices: Object.keys(OBSTACLE_STATS) }),
+      // Named type (see OBSTACLE_TYPES); empty = generic. Units resolve obstacles of the type they match.
+      obstacleType:   new fields.StringField({ initial: "" }),
       blockedAssetId: new fields.StringField({ initial: "", nullable: true }),  // item id of blocked asset/unit
       // Log of resolution attempts this turn
       obstacleLog: new fields.ArrayField(new fields.StringField()),

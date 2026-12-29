@@ -8,6 +8,8 @@ export function registerHelpers() {
       bodyguard:  "fas fa-shield-alt",
       diplomat:   "fas fa-handshake",
       garrison:   "fas fa-chess-rook",
+      guardsman:  "fas fa-user-shield",
+      magistrate: "fas fa-gavel",
       merchant:   "fas fa-coins",
       prophet:    "fas fa-eye",
       sage:       "fas fa-book",

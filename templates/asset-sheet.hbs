@@ -91,6 +91,16 @@
         <span class="km-stat-hint">DC = base + level (total: {{obstacleDC}})</span>
       </div>
       <div class="km-stat-input-row">
+        <label>Type</label>
+        <select name="system.obstacleType">
+          {{#unless system.obstacleType}}<option value="">— choose a type —</option>{{/unless}}
+          {{#each obstacleTypeOptions}}
+          <option value="{{value}}" {{#if (eq value ../system.obstacleType)}}selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+        <span class="km-stat-hint">Hits the domain stat shown, or blocks an asset. Units of the matching type can resolve it</span>
+      </div>
+      <div class="km-stat-input-row">
         <label>Checked stat</label>
         <select name="system.obstacleStat">
           {{#each obstacleStatOptions}}
@@ -202,8 +212,16 @@
 
   {{#if isUnit}}
   <fieldset class="km-fieldset">
-    <legend>Unit feature — obstacle resolve</legend>
+    <legend>{{#if unitRole.hasIntrigue}}{{#if unitRole.hasResolve}}Resolve &amp; intrigue bonus{{else}}Intrigue bonus{{/if}}{{else}}Obstacle resolve{{/if}}</legend>
     <div class="km-stat-inputs">
+      {{#if unitRole.hasResolve}}
+      <div class="km-stat-input-row">
+        <label>Resolves</label>
+        <span>{{unitRole.resolveLabel}}</span>
+        <span class="km-stat-hint">Set by the unit type. An army unit in a garrison also quenches Disorder, in the garrison's province</span>
+      </div>
+      {{/if}}
+      {{#if unitRole.legacy}}
       <div class="km-stat-input-row">
         <label>Stat</label>
         <select name="system.unitFeatureStat">
@@ -212,13 +230,20 @@
           <option value="{{value}}" {{#if (eq value ../system.unitFeatureStat)}}selected{{/if}}>{{label}}</option>
           {{/each}}
         </select>
-        <span class="km-stat-hint">Which obstacle type this unit can resolve</span>
+        <span class="km-stat-hint">Which obstacle stat this unit can resolve</span>
       </div>
-      {{#if system.unitFeatureStat}}
+      {{/if}}
+      {{#if unitRole.legacy}}{{#if system.unitFeatureStat}}
       <div class="km-stat-input-row">
         <label>Bonus</label>
         <input type="number" name="system.unitFeatureBonus" value="{{system.unitFeatureBonus}}" />
         <span class="km-stat-hint">Added to the resolve roll</span>
+      </div>
+      {{/if}}{{else}}
+      <div class="km-stat-input-row">
+        <label>Bonus</label>
+        <input type="number" name="system.unitFeatureBonus" value="{{system.unitFeatureBonus}}" />
+        <span class="km-stat-hint">{{#if unitRole.hasResolve}}Added to the obstacle resolve roll{{/if}}{{#if unitRole.hasIntrigue}}{{#if unitRole.hasResolve}} and to {{/if}}intrigue rolls (not tied to a kingdom stat){{/if}}</span>
       </div>
       {{/if}}
     </div>

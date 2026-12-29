@@ -1,6 +1,6 @@
 // scripts/sheets/KingdomSheet.js
 
-import { STATS, EXP_LEVEL } from "../models/AssetItem.js";
+import { STATS, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo } from "../models/AssetItem.js";
 import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, PICK_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, discoveredTargets, revealIntel, createObstacle, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
@@ -1029,7 +1029,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       <p class="hint" id="km-int-hint" style="margin:2px 0 8px;font-size:11px;"></p>
       <div class="form-group"><label>Target kingdom</label>
         <select name="targetActor"><option value="">— other / manual —</option>${targets.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></div>
-      <div class="form-group"><label>Target province</label>
+      <div class="form-group" id="km-prov-row"><label>Target province</label>
         <select name="targetProvince"><option value="">— whole domain —</option></select></div>
       <div class="form-group"><label>Relevant stat (adds the target's bonus to the DC)</label>
         <select name="stat"><option value="none">None</option><option value="military">Military</option><option value="wealth">Wealth</option><option value="social">Social</option><option value="magic">Magic</option></select></div>
@@ -1063,15 +1063,24 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const calc = () => { tot.textContent = base.value === "" ? "—" : Number(base.value) + Number(mod.value || 0); };
         const okBtn = el.querySelector("button[data-action=ok]");
         const stateCache = new Map();
+        // Operation scope: domain-only operations have no province choice, province operations have no "whole domain"
+        const scopeOf = () => intrigueAction(sel.value)?.scope ?? "either";
+        const prov    = () => scopeOf() === "domain" ? "" : q("targetProvince").value;
+        const fillProvinces = () => {
+          const actor = game.actors.get(q("targetActor").value), scope = scopeOf();
+          q("targetProvince").innerHTML = (scope === "province" ? "" : `<option value="">— whole domain —</option>`)
+            + (actor ? kingdomProvinces(actor).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("") : "");
+          el.querySelector("#km-prov-row").style.display = scope === "domain" ? "none" : "";
+        };
         const refreshTargetItems = () => {
           const itemSel = q("targetItem"), prev = itemSel.value;
-          const list = q("targetActor").value ? discoveredTargets(this.document, q("targetActor").value, sel.value, q("targetProvince").value) : [];
+          const list = q("targetActor").value ? discoveredTargets(this.document, q("targetActor").value, sel.value, prov()) : [];
           itemSel.innerHTML = `<option value="">— none / other —</option>` + list.map(t => `<option value="${t.id}">${esc(t.name)} — ${esc(t.summary)}</option>`).join("");
           if (list.some(t => t.id === prev)) itemSel.value = prev;
         };
         const refreshAgents = () => {
           const t = game.actors.get(q("targetActor").value);
-          const list = eligibleAgents(this.document, sel.value, t, q("targetProvince").value);
+          const list = eligibleAgents(this.document, sel.value, t, prov());
           const agentSel = q("agentId"), note = el.querySelector("#km-int-agent-note");
           const prevAgent = agentSel.value;
           agentSel.innerHTML = list.map(a => `<option value="${a.id}">${esc(a.name)} (${a.type}${a.location ? ` — ${esc(a.location)}` : ""})</option>`).join("");
@@ -1085,40 +1094,41 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           refreshTargetItems();
           const actor = game.actors.get(q("targetActor").value);
           if (!actor) { brk.textContent = ""; return; }
-          const { total, parts } = computeIntrigueDC(sel.value, actor, q("targetProvince").value, q("stat").value,
+          const { total, parts } = computeIntrigueDC(sel.value, actor, prov(), q("stat").value,
             this.document.items.get(q("agentId").value)?.system.unitType ?? null, stateCache, q("targetItem").value);
           base.value = total;
           if (game.user.isGM) brk.textContent = parts.map(([l, v]) => `${l} ${v >= 0 ? "+" : "−"}${Math.abs(v)}`).join(" · ");
           calc();
         };
-        q("targetActor").addEventListener("change", () => {
-          const actor = game.actors.get(q("targetActor").value);
-          q("targetProvince").innerHTML = `<option value="">— whole domain —</option>`
-            + (actor ? kingdomProvinces(actor).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("") : "");
-          fromTarget();
-        });
+        q("targetActor").addEventListener("change", () => { fillProvinces(); fromTarget(); });
         for (const n of ["targetProvince", "stat", "agentId", "targetItem"]) q(n).addEventListener("change", fromTarget);
         // Each operation suggests the stat its rules name (e.g. crime spree → Wealth); it can be overridden
-        sel.addEventListener("change", () => { q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none"; fromTarget(); });
+        sel.addEventListener("change", () => { fillProvinces(); q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none"; fromTarget(); });
         q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none";
+        fillProvinces();
         refreshAgents();
         base.addEventListener("input", () => { brk.textContent = ""; calc(); });
         mod.addEventListener("input", calc);
       },
       ok: { label: "Add", callback: (e, btn) => {
         const f = btn.form.elements;
-        const tActor = game.actors.get(f.targetActor.value), tProv = tActor?.items.get(f.targetProvince.value);
+        const scope = intrigueAction(f.action.value)?.scope ?? "either";
+        const provinceId = scope === "domain" ? "" : f.targetProvince.value;
+        const tActor = game.actors.get(f.targetActor.value), tProv = tActor?.items.get(provinceId);
         const note = f.target.value.trim();
         const tItem = f.targetItem.value;
-        const itemName = tItem ? discoveredTargets(this.document, f.targetActor.value, f.action.value).find(t => t.id === tItem)?.name : "";
+        const itemName = tItem ? discoveredTargets(this.document, f.targetActor.value, f.action.value, provinceId).find(t => t.id === tItem)?.name : "";
         const target = [tActor?.name, tProv?.name, itemName, note].filter(Boolean).join(" · ");
         const agentItem = this.document.items.get(f.agentId.value);
         if (!agentItem) { ui.notifications.warn("An intrigue operation needs an available agent."); return null; }
-        if (OBSTACLE_EFFECTS[f.action.value] && !(f.targetActor.value && f.targetProvince.value)) {
+        if (scope === "province" && f.targetActor.value && !provinceId) {
+          ui.notifications.warn("This operation needs a target province."); return null;
+        }
+        if (OBSTACLE_EFFECTS[f.action.value] && !(f.targetActor.value && provinceId)) {
           ui.notifications.warn("This operation causes an obstacle: choose a target kingdom and province."); return null;
         }
         return { action: f.action.value, target, agent: agentItem.name, agentId: agentItem.id,
-                 targetActor: f.targetActor.value, targetProvince: f.targetProvince.value, targetItem: tItem,
+                 targetActor: f.targetActor.value, targetProvince: provinceId, targetItem: tItem,
                  dc: f.dcBase.value === "" ? null : Number(f.dcBase.value) + Number(f.dcMod.value || 0), relation: f.relation.value };
       } },
       rejectClose: false
@@ -1732,22 +1742,33 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const obstacleProvince     = this.document.items.get(obstacleProvinceId);
     const obstacleProvinceName = obstacleProvince?.name ?? "";
 
+    // A typed obstacle (Corruption, Uprising …) is resolved by units of the matching type; asset blockers by the checked stat.
+    // A garrisoned army unit also quenches Disorder, but only in the province of the garrison it sits in.
+    const obstacleType = OBSTACLE_TYPES[item.system.obstacleType]?.stat ? item.system.obstacleType : "";   // asset blockers / untyped: matched by checked stat
+    const garrisonOf   = state.garrisonedUnitMap ?? new Map();
     const eligibleUnits = this.document.items.filter(i => {
       if (i.type !== "kingdom-manager.asset") return false;
       if (i.system.assetType !== "unit") return false;
       if (!i.system.buildState?.active) return false;
-      if (i.system.unitFeatureStat !== stat) return false;
-      // Must be in the same province as the obstacle
-      const sameById   = obstacleProvinceId && i.system.provinceId === obstacleProvinceId;
-      const sameByName = obstacleProvinceName && i.system.location === obstacleProvinceName;
-      return sameById || sameByName;
+      const garrison = garrisonOf.get(i.id);
+      const types = unitResolvesTypes(i.system, !!garrison);
+      if (obstacleType) { if (!types.includes(obstacleType)) return false; }
+      else if (types.length ? !types.some(t => OBSTACLE_TYPES[t].stat === stat) : i.system.unitFeatureStat !== stat) return false;
+      // Must be in the obstacle's province. Quenching Disorder as a garrisoned army unit counts where the garrison is.
+      const viaGarrison = garrison && (i.system.unitType ?? "army") === "army";
+      const homes = [];
+      if (!(viaGarrison && obstacleType === "disorder")) homes.push(i);
+      if (viaGarrison && (!obstacleType || obstacleType === "disorder")) homes.push(this.document.items.get(garrison.assetId));
+      const inProvince = h => h && ((obstacleProvinceId && h.system.provinceId === obstacleProvinceId)
+        || (obstacleProvinceName && h.system.location === obstacleProvinceName));
+      return homes.some(inProvince);
     });
 
     const dTurnsLeft = this._getDomainTurnsLeft();
 
     const rulerOpts = (
       this._buildRulerOptions(eligible, rulers, dTurnsLeft) +
-      eligibleUnits.map(u => `<option value="unit-${u.id}">${u.name} (+${u.system.unitFeatureBonus ?? 0} feature)</option>`).join("")
+      eligibleUnits.map(u => `<option value="unit-${u.id}">${u.name} (+${u.system.unitFeatureBonus ?? 0} ${obstacleType ? OBSTACLE_TYPES[obstacleType]?.label ?? "feature" : "feature"})</option>`).join("")
     ) || `<option value="none">No eligible roller</option>`;
 
     const resolveResult = await DialogV2.prompt({
@@ -1829,6 +1850,12 @@ function buildRatingDisplay(state) {
       : "";
     return { stat, generated, upkeep, headroom, buildBonus, over: headroom < 0, barPct, tooltip };
   });
+}
+
+/** Template fields for a unit's bonus tag, e.g. "Corruption +2" (obstacle type) or "Intrigue +1". */
+function featureView(system, garrisoned) {
+  const f = unitFeatureInfo(system, garrisoned);
+  return { hasFeature: !!f, featureLabel: f?.label ?? "", featureStat: f?.stat ?? "", featureBonus: f?.bonus ?? 0 };
 }
 
 function buildItemIndex(items) {
@@ -1996,9 +2023,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
         isGarrisoned,
         garrisonAssetName: garrisonInfo?.assetName ?? "",
         unitType:          i.system.unitType ?? "army",
-        hasFeature:        !!(i.system.unitFeatureStat),
-        featureStat:       i.system.unitFeatureStat ?? "",
-        featureBonus:      i.system.unitFeatureBonus ?? 0,
+        ...featureView(i.system, isGarrisoned),
         journalId:         i.system.journalId ?? "",
         warfareActorId:    i.system.warfareActorId ?? "",
         mercenary:         i.system.mercenary ?? false,
@@ -2041,9 +2066,7 @@ function buildUnitData(items, state, garrisonedUnitIds = new Set(), blockedIds, 
       isBlocked:      blockedIds.has(unit.id),
       isGarrisoned:   garrisonedUnitIds.has(unit.id),
       unitType:       unit.system.unitType ?? "army",
-      hasFeature:     !!(unit.system.unitFeatureStat),
-      featureStat:    unit.system.unitFeatureStat ?? "",
-      featureBonus:   unit.system.unitFeatureBonus ?? 0,
+      ...featureView(unit.system, garrisonedUnitIds.has(unit.id)),
       warfareActorId: unit.system.warfareActorId ?? "",
       mercenary:      unit.system.mercenary ?? false,
     };

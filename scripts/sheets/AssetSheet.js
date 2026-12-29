@@ -1,6 +1,6 @@
 // scripts/sheets/AssetSheet.js
 
-import { TERRAIN_TYPES, ASSET_TYPES, OBSTACLE_STATS, STATS, EXP_LEVEL } from "../models/AssetItem.js";
+import { TERRAIN_TYPES, ASSET_TYPES, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL } from "../models/AssetItem.js";
 
 const { ItemSheetV2 }               = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -24,6 +24,10 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
     // Skip isAgent — handled by direct change listener
     if (data.system !== undefined) delete data.system.isAgent;
+
+    // Choosing a named obstacle type fixes the stat it is checked against
+    if (OBSTACLE_TYPES[data.system?.obstacleType]?.stat)
+      data.system.obstacleStat = OBSTACLE_TYPES[data.system.obstacleType].stat;
 
     // Parse stat fields — "-" or empty → null, otherwise integer
     if (data.system?.stats) {
@@ -200,12 +204,23 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       { value: "bodyguard", label: "Bodyguard" },
       { value: "diplomat",  label: "Diplomat" },
       { value: "garrison",  label: "Garrison (can occupy garrison slots)" },
+      { value: "guardsman", label: "Guardsman" },
+      { value: "magistrate", label: "Magistrate" },
       { value: "merchant",  label: "Merchant" },
       { value: "prophet",   label: "Prophet" },
       { value: "sage",      label: "Sage" },
       { value: "spy",       label: "Spy" },
       { value: "warden",    label: "Warden" },
     ];
+
+    // What this unit's bonus means: the obstacle type its unit type resolves, an intrigue bonus, or the legacy stat
+    const resolveType = isUnit ? UNIT_RESOLVES[sys.unitType ?? "army"] : null;
+    const unitRole = {
+      resolveLabel: resolveType ? `${OBSTACLE_TYPES[resolveType].label} (${OBSTACLE_STATS[OBSTACLE_TYPES[resolveType].stat]})` : "",
+      hasResolve:   !!resolveType,
+      hasIntrigue:  isUnit && INTRIGUE_BONUS_TYPES.includes(sys.unitType),
+      legacy:       isUnit && !resolveType && !INTRIGUE_BONUS_TYPES.includes(sys.unitType),
+    };
 
     const unitFeatureStatOptions = [
       { value: "military", label: "Military" },
@@ -263,6 +278,8 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       obstacleStatOptions,
       unitTypeOptions,
       unitFeatureStatOptions,
+      obstacleTypeOptions: Object.entries(OBSTACLE_TYPES).map(([value, t]) => ({ value, label: t.stat ? `${t.label} (${OBSTACLE_STATS[t.stat]})` : t.label })),
+      unitRole,
       statDefs,
       blockableOptions,
       obstacleDC:         sys.obstacleDC,

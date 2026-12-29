@@ -305,7 +305,7 @@
             <span class="km-asset-name{{#if warfareActorId}} km-unit-warfare-link{{/if}}">
               {{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if mercenary}}&nbsp;<i class="fas fa-coins km-mercenary-icon" title="Mercenary" aria-hidden="true"></i>{{/if}}
               <span class="km-unit-agent-tag">{{capitalize unitType}}</span>
-              {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{capitalize featureStat}} +{{featureBonus}}</span>{{/if}}
+              {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{featureLabel}} +{{featureBonus}}</span>{{/if}}
             </span>
             {{#if isGarrisoned}}
               <i class="fas fa-home km-garrison-icon" title="Upkeep covered by garrison" aria-hidden="true"></i>
@@ -463,7 +463,7 @@
             <span class="km-unit-name{{#if warfareActorId}} km-unit-warfare-link{{/if}}"><i class="{{unitTypeIcon unitType}} km-unit-type-icon" aria-hidden="true"></i> {{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if mercenary}}&nbsp;<i class="fas fa-coins km-mercenary-icon" title="Mercenary" aria-hidden="true"></i>{{/if}}
               <span class="km-unit-agent-tag">{{capitalize unitType}}</span>
               {{#if isGarrisoned}}<i class="fas fa-home km-garrison-icon" title="Upkeep covered by garrison" aria-hidden="true"></i>{{/if}}
-              {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{capitalize featureStat}} +{{featureBonus}}</span>{{/if}}
+              {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{featureLabel}} +{{featureBonus}}</span>{{/if}}
             </span>
             <span class="km-unit-loc">{{provinceName}}</span>
             <span>
