@@ -513,6 +513,12 @@
 .km-limited-terrain { color: var(--km-text-secondary); font-size: 12px; }
 .km-rc-known { color: #1D7A56; }
 
+.km-limited-secrets, .km-int-secrets { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.km-limited-secret, .km-int-secret { padding: 6px 8px; border: var(--km-border); border-radius: var(--km-radius); background: #f7f5f2; font-size: 12px; }
+.km-limited-secret-head span, .km-int-secret-head span { color: var(--km-text-secondary); font-size: 11px; margin-left: 6px; }
+.km-limited-secret-text, .km-int-secret-text { margin-top: 2px; white-space: pre-wrap; }
+.km-dark .km-limited-secret, .km-dark .km-int-secret { background: #222228 !important; border-color: #404045 !important; }
+
 /* ── Intrigue ─────────────────────────────────────────────────────────────── */
 .km-int-relations { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .km-int-rel { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: #f7f5f2;
@@ -536,6 +542,9 @@
 .km-int-outcome.km-int-active.km-int-s  { background: #1D9E75; color: #fff; }
 .km-int-outcome.km-int-active.km-int-f  { background: #d9822b; color: #fff; }
 .km-int-outcome.km-int-active.km-int-cf { background: #c0392b; color: #fff; }
+.km-int-roll { font-size: 11px; padding: 2px 8px; border-radius: var(--km-radius); border: 1px solid #378ADD;
+  background: #eaf3fc; color: #185FA5; cursor: pointer; margin-right: 6px; }
+.km-dark .km-int-roll { background: #1a2535 !important; color: #8fc1f0 !important; border-color: #4a90d9 !important; }
 .km-int-del { opacity: 0.5; }
 .km-int-del:hover { opacity: 1; }
 .km-dark .km-int-rel, .km-dark .km-int-outcome { background: #222228 !important; border-color: #404045 !important; }

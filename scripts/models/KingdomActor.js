@@ -39,12 +39,22 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           action:   new fields.StringField({ initial: "" }),
           target:   new fields.StringField({ initial: "" }),
           agent:    new fields.StringField({ initial: "" }),
+          agentId:  new fields.StringField({ initial: "" }),
           targetActor:    new fields.StringField({ initial: "" }),
           targetProvince: new fields.StringField({ initial: "" }),
           dc:       new fields.NumberField({ initial: null, nullable: true, integer: true }),
           outcome:  new fields.StringField({ initial: "" }),
           relation: new fields.StringField({ initial: "" }),
           turn:     new fields.StringField({ initial: "" }),
+        })),
+        // Discovered secrets about other kingdoms: shown on the target's limited view to this kingdom's owners
+        secrets: new fields.ArrayField(new fields.SchemaField({
+          id:             new fields.StringField({ initial: () => foundry.utils.randomID() }),
+          targetActor:    new fields.StringField({ initial: "" }),
+          targetProvince: new fields.StringField({ initial: "" }),
+          kind:           new fields.StringField({ initial: "" }),
+          text:           new fields.StringField({ initial: "" }),
+          turn:           new fields.StringField({ initial: "" }),
         })),
         relations: new fields.ArrayField(new fields.SchemaField({
           id:    new fields.StringField({ initial: () => foundry.utils.randomID() }),

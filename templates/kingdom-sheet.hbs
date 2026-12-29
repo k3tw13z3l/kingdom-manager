@@ -16,6 +16,17 @@
       {{/each}}
     </div>
     {{else}}<p class="km-empty">No known rulers.</p>{{/if}}
+    {{#if discoveredSecrets.length}}
+    <div class="km-card-label"><i class="fas fa-user-secret" aria-hidden="true"></i> Discovered secrets</div>
+    <div class="km-limited-secrets">
+      {{#each discoveredSecrets}}
+      <div class="km-limited-secret">
+        <div class="km-limited-secret-head"><strong>{{kind}}</strong>{{#if province}} · {{province}}{{/if}} <span>{{turn}} · {{from}}</span></div>
+        <div class="km-limited-secret-text">{{text}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
     <div class="km-card-label"><i class="fas fa-map" aria-hidden="true"></i> Provinces</div>
     {{#if provinceNames}}
     <ul class="km-limited-provinces">{{#each provinceNames}}<li>{{name}}{{#if terrain}} <span class="km-limited-terrain">({{terrain}})</span>{{/if}}</li>{{/each}}</ul>
@@ -484,7 +495,7 @@
       <section class="km-card km-intrigue">
         <div class="km-card-header">
           <div class="km-card-label"><i class="fas fa-user-secret" aria-hidden="true"></i> Intrigue</div>
-          {{#if canRoll}}<span>
+          {{#if canIntrigue}}<span>
             <button type="button" data-action="addRelation" class="km-btn-xs" title="Add relation"><i class="fas fa-handshake" aria-hidden="true"></i> Relation</button>
             <button type="button" data-action="addIntrigueOp" class="km-btn-xs" title="Add operation"><i class="fas fa-plus" aria-hidden="true"></i> Operation</button>
           </span>{{/if}}
@@ -495,10 +506,23 @@
           {{#each intrigue.relations}}
           <div class="km-int-rel">
             <span class="km-int-rel-name">{{name}}</span>
-            {{#if ../canRoll}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="-1" class="km-btn-icon" {{#unless canDown}}disabled{{/unless}}><i class="fas fa-chevron-left" aria-hidden="true"></i></button>{{/if}}
+            {{#if ../canIntrigue}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="-1" class="km-btn-icon" {{#unless canDown}}disabled{{/unless}}><i class="fas fa-chevron-left" aria-hidden="true"></i></button>{{/if}}
             <span class="km-int-rel-level {{levelClass}}">{{levelLabel}}</span>
-            {{#if ../canRoll}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="1" class="km-btn-icon" {{#unless canUp}}disabled{{/unless}}><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            {{#if ../canIntrigue}}<button type="button" data-action="shiftRelation" data-rel-id="{{id}}" data-dir="1" class="km-btn-icon" {{#unless canUp}}disabled{{/unless}}><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
             <button type="button" data-action="removeRelation" data-rel-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+
+        {{#if intrigue.hasSecrets}}
+        <div class="km-int-secrets">
+          <div class="km-card-label"><i class="fas fa-key" aria-hidden="true"></i> Discovered secrets</div>
+          {{#each intrigue.secrets}}
+          <div class="km-int-secret">
+            <div class="km-int-secret-head"><strong>{{kind}}</strong> · {{where}} <span>{{turn}}</span>
+              {{#if ../canIntrigue}}<button type="button" data-action="removeSecret" data-secret-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}</div>
+            <div class="km-int-secret-text">{{text}}</div>
           </div>
           {{/each}}
         </div>
@@ -513,13 +537,17 @@
               <span class="km-int-op-title">{{label}}</span>
               {{#if dc}}<span class="km-int-dc">DC {{dc}}</span>{{/if}}
               <span class="km-int-turn">{{turn}}</span>
-              {{#if ../canRoll}}<button type="button" data-action="removeIntrigueOp" data-op-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}
+              {{#if ../canIntrigue}}<button type="button" data-action="removeIntrigueOp" data-op-id="{{id}}" class="km-btn-icon km-int-del"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}
             </div>
             <div class="km-int-op-meta">{{#if target}}{{target}}{{/if}}{{#if agent}} · Agent: {{agent}}{{/if}}</div>
             <div class="km-int-outcomes">
+              {{#if ../canIntrigue}}{{#unless outcome}}{{#if dc}}
+              <button type="button" data-action="rollIntrigue" data-op-id="{{id}}" class="km-int-roll" title="Roll d20 + agent bonus vs DC {{dc}}"><i class="fas fa-dice-d20" aria-hidden="true"></i> Roll</button>
+              {{/if}}{{/unless}}{{/if}}
+              {{#if canRecord}}<button type="button" data-action="recordSecret" data-op-id="{{id}}" class="km-int-roll" title="Record what was uncovered"><i class="fas fa-key" aria-hidden="true"></i> Record secret</button>{{/if}}
               {{#each outcomes}}
               <button type="button" data-action="setIntrigueOutcome" data-op-id="{{../id}}" data-outcome="{{key}}"
-                      class="km-int-outcome {{cls}} {{#if active}}km-int-active{{/if}}" title="{{label}}" {{#unless ../../canRoll}}disabled{{/unless}}>{{label}}</button>
+                      class="km-int-outcome {{cls}} {{#if active}}km-int-active{{/if}}" title="{{label}}" {{#unless ../../canIntrigue}}disabled{{/unless}}>{{label}}</button>
               {{/each}}
             </div>
           </div>

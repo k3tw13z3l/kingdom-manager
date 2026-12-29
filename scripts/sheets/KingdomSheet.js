@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, computeIntrigueDC, intrigueTargets, kingdomProvinces } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -30,7 +30,10 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       removeLogEntry:   KingdomSheet._km_removeLogEntry,
       addIntrigueOp:    KingdomSheet._km_addIntrigueOp,
       setIntrigueOutcome: KingdomSheet._km_setIntrigueOutcome,
+      rollIntrigue:     KingdomSheet._km_rollIntrigue,
       removeIntrigueOp: KingdomSheet._km_removeIntrigueOp,
+      recordSecret:     KingdomSheet._km_recordSecret,
+      removeSecret:     KingdomSheet._km_removeSecret,
       addRelation:      KingdomSheet._km_addRelation,
       shiftRelation:    KingdomSheet._km_shiftRelation,
       removeRelation:   KingdomSheet._km_removeRelation,
@@ -674,11 +677,18 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       // Viewers below Observer only get the public face of the kingdom
       limitedView: !actor.testUserPermission(game.user, "OBSERVER"),
       knownRulers: rulers.filter(r => r.known),
+      discoveredSecrets: game.actors
+        .filter(a => a.type === "kingdom-manager.kingdom" && a.id !== actor.id && a.isOwner)
+        .flatMap(a => (a.system.intrigue?.secrets ?? []).filter(x => x.targetActor === actor.id)
+          .map(x => ({ kind: x.kind, text: x.text, turn: x.turn, from: a.name,
+                       province: actor.items.get(x.targetProvince)?.name ?? "" }))),
       provinceNames: items.filter(i => i.system?.assetType === "province" && i.system.terrainType !== "realm")
         .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
         .map(i => ({ name: i.name, terrain: i.system.terrain?.label ?? "" })),
       atrocityPenalty: sys.atrocity > 0 ? 2 + Math.floor(sys.atrocity / 4) : 0,
       canRoll, isGM,
+      // Anyone who sees the full sheet (Observer or better) may direct intrigue as a domain action
+      canIntrigue: isGM || actor.testUserPermission(game.user, "OBSERVER"),
       showMoveCost: game.settings.get("kingdom-manager", "showMoveCost"),
       intrigue: this._prepareIntrigue(sys, state),
       turnLog: [...(sys.turn?.log ?? [])].reverse().slice(0, LOG_PAGE_SIZE)
@@ -938,6 +948,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         id: op.id, label: a?.label ?? op.action, hint: a?.hint, effect: a?.effect,
         catIcon: cat.icon, catLabel: cat.label, target: op.target, agent: op.agent,
         dc: op.dc, turn: op.turn, relation: op.relation, outcome: op.outcome,
+        canRecord: !!(SECRET_KINDS[op.action] && op.targetActor && ["success", "critSuccess"].includes(op.outcome)),
         outcomeLabel: INTRIGUE_OUTCOMES[op.outcome]?.label ?? "",
         outcomes: Object.entries(INTRIGUE_OUTCOMES).map(([key, o]) => ({ key, ...o, active: op.outcome === key })),
       };
@@ -947,23 +958,25 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       canDown: r.level > 0, canUp: r.level < RELATION_LEVELS.length - 1,
       levelClass: `km-rel-${r.level}`,
     }));
-    return { ops, relations, hasOps: ops.length > 0, hasRelations: relations.length > 0 };
-  }
-
-  _intrigueAgents() {
-    return this.document.items
-      .filter(i => i.system.assetType === "unit" && ["spy", "merchant", "diplomat"].includes(i.system.unitType))
-      .map(i => `${i.name}${i.system.unitType ? ` (${i.system.unitType})` : ""}`);
+    const secrets = (intr.secrets ?? []).map(x => {
+      const ta = game.actors.get(x.targetActor);
+      return { id: x.id, kind: x.kind, text: x.text, turn: x.turn,
+        where: [ta?.name ?? "?", ta?.items.get(x.targetProvince)?.name].filter(Boolean).join(" · ") };
+    });
+    return { ops, relations, secrets, hasSecrets: secrets.length > 0, hasOps: ops.length > 0, hasRelations: relations.length > 0 };
   }
 
   static async _km_addIntrigueOp(event, target) {
     const sys = this.document.system;
+    // Directing an agent costs one domain action
+    const actionsLeft = this._getDomainTurnsLeft();
+    if (!actionsLeft && !game.user.isGM)
+      return ui.notifications.warn("No domain action left this turn to start an intrigue operation.");
     const esc = foundry.utils.escapeHTML ?? (t => t);
     const relations = sys.intrigue?.relations ?? [];
     const groups = Object.entries(INTRIGUE_CATEGORIES).map(([cat, c]) =>
       `<optgroup label="${c.label}">${INTRIGUE_ACTIONS.filter(a => a.cat === cat)
         .map(a => `<option value="${a.key}">${esc(a.label)}</option>`).join("")}</optgroup>`).join("");
-    const agents  = this._intrigueAgents();
     const targets = intrigueTargets(this.document);
     const content = `
       <div class="form-group"><label>Operation</label><select name="action">${groups}</select></div>
@@ -975,9 +988,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       <div class="form-group"><label>Relevant stat (secrets)</label>
         <select name="stat"><option value="military">Military</option><option value="wealth">Wealth</option><option value="social">Social</option><option value="magic">Magic</option></select></div>
       <div class="form-group"><label>Target note (unit / NPC / place)</label><input type="text" name="target" /></div>
-      <div class="form-group"><label>Agent</label>
-        <input type="text" name="agent" list="km-int-agents" placeholder="Spy, merchant or diplomat unit" />
-        <datalist id="km-int-agents">${agents.map(a => `<option value="${esc(a)}">`).join("")}</datalist></div>
+      <div class="form-group"><label>Agent (must be in the target)</label>
+        <select name="agentId"></select></div>
+      <p class="hint" id="km-int-agent-note" style="margin:2px 0 8px;font-size:11px;"></p>
       <div class="form-group"><label>Opposing DC (auto-filled from target, editable)</label><input type="number" name="dcBase" value="" /></div>
       <div class="form-group"><label>Modifier (enemy assets, guards, building level)</label><input type="number" name="dcMod" value="0" /></div>
       <p class="hint" id="km-int-breakdown" style="margin:2px 0;font-size:11px;"></p>
@@ -993,17 +1006,31 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const hint = el.querySelector("#km-int-hint");
         const update = () => {
           const a = intrigueAction(sel.value);
-          hint.textContent = a ? `${a.hint} (of the target). Agent: spy, merchant or diplomat. ${a.effect}` : "";
+          hint.textContent = a ? `${a.hint} (of the target). Agent type: ${a.agentTypes.join(" / ")}. ${a.effect}` : "";
         };
         sel.addEventListener("change", update); update();
         const q = n => el.querySelector(`[name=${n}]`);
         const base = q("dcBase"), mod = q("dcMod"), tot = el.querySelector("#km-int-dc-total");
         const brk  = el.querySelector("#km-int-breakdown");
         const calc = () => { tot.textContent = base.value === "" ? "—" : Number(base.value) + Number(mod.value || 0); };
+        const okBtn = el.querySelector("button[data-action=ok]");
+        const refreshAgents = () => {
+          const t = game.actors.get(q("targetActor").value);
+          const list = eligibleAgents(this.document, sel.value, t, q("targetProvince").value);
+          const agentSel = q("agentId"), note = el.querySelector("#km-int-agent-note");
+          const prevAgent = agentSel.value;
+          agentSel.innerHTML = list.map(a => `<option value="${a.id}">${esc(a.name)} (${a.type}${a.location ? ` — ${esc(a.location)}` : ""})</option>`).join("");
+          if (list.some(a => a.id === prevAgent)) agentSel.value = prevAgent;
+          const none = !list.length;
+          note.textContent = none ? `No available ${intrigueAction(sel.value).agentTypes.join("/")} in ${t ? "the target" : "your kingdom"} (set the unit's location to the target province or kingdom name).` : "";
+          if (okBtn) okBtn.disabled = none;
+        };
         const fromTarget = () => {
+          refreshAgents();
           const actor = game.actors.get(q("targetActor").value);
           if (!actor) { brk.textContent = ""; return; }
-          const { total, parts } = computeIntrigueDC(sel.value, actor, q("targetProvince").value, q("stat").value);
+          const { total, parts } = computeIntrigueDC(sel.value, actor, q("targetProvince").value, q("stat").value,
+            this.document.items.get(q("agentId").value)?.system.unitType ?? null);
           base.value = total;
           if (game.user.isGM) brk.textContent = parts.map(([l, v]) => `${l} ${v >= 0 ? "+" : "−"}${Math.abs(v)}`).join(" · ");
           calc();
@@ -1014,8 +1041,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
             + (actor ? kingdomProvinces(actor).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("") : "");
           fromTarget();
         });
-        for (const n of ["targetProvince", "stat"]) q(n).addEventListener("change", fromTarget);
+        for (const n of ["targetProvince", "stat", "agentId"]) q(n).addEventListener("change", fromTarget);
         sel.addEventListener("change", fromTarget);
+        refreshAgents();
         base.addEventListener("input", () => { brk.textContent = ""; calc(); });
         mod.addEventListener("input", calc);
       },
@@ -1024,7 +1052,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const tActor = game.actors.get(f.targetActor.value), tProv = tActor?.items.get(f.targetProvince.value);
         const note = f.target.value.trim();
         const target = [tActor?.name, tProv?.name, note].filter(Boolean).join(" · ");
-        return { action: f.action.value, target, agent: f.agent.value.trim(),
+        const agentItem = this.document.items.get(f.agentId.value);
+        if (!agentItem) { ui.notifications.warn("An intrigue operation needs an available agent."); return null; }
+        return { action: f.action.value, target, agent: agentItem.name, agentId: agentItem.id,
                  targetActor: f.targetActor.value, targetProvince: f.targetProvince.value,
                  dc: f.dcBase.value === "" ? null : Number(f.dcBase.value) + Number(f.dcMod.value || 0), relation: f.relation.value };
       } },
@@ -1033,15 +1063,62 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!result) return;
     const ops = foundry.utils.deepClone(sys.intrigue?.ops ?? []);
     ops.push({ id: foundry.utils.randomID(), ...result, outcome: "", turn: sys.turn.label || `T${sys.turn.number}` });
-    await this._updateActor({ "system.intrigue.ops": ops });
+    const a = intrigueAction(result.action);
+    await this._updateActor({
+      "system.intrigue.ops": ops,
+      ...(actionsLeft ? this._buildTurnConsumptionUpdates(false) : {}),
+      ...this._logUpdate(`Intrigue started — ${a?.label ?? result.action}${result.target ? `: ${result.target}` : ""}${result.agent ? ` (${result.agent})` : ""}${actionsLeft ? " [domain action]" : ""}`),
+    });
   }
 
   static async _km_setIntrigueOutcome(event, target) {
+    return this._setIntrigueOutcome(target.dataset.opId, target.dataset.outcome);
+  }
+
+  /** Roll the operation with its agent: d20 + the agent's feature bonus vs the DC, then record the outcome. */
+  static async _km_rollIntrigue(event, target) {
+    const op = (this.document.system.intrigue?.ops ?? []).find(o => o.id === target.dataset.opId);
+    if (!op || op.outcome) return;
+    if (op.dc == null) return ui.notifications.warn("This operation has no DC.");
+    const agent = op.agentId ? this.document.items.get(op.agentId) : null;
+    const agentBonus = agent?.system.unitFeatureBonus ?? 0;
+    const a = intrigueAction(op.action);
+
+    const choice = await DialogV2.prompt({
+      window:  { title: `Roll: ${a?.label ?? op.action}` },
+      content: `<p>DC <strong>${op.dc}</strong> · ${op.agent ? `Agent ${foundry.utils.escapeHTML(op.agent)} (+${agentBonus})` : "no agent"}</p>
+        <div class="form-group"><label>Extra modifier</label><input type="number" name="mod" value="0" /></div>
+        <div class="form-group"><label><input type="checkbox" name="adv" /> Advantage</label>
+        <label><input type="checkbox" name="dis" ${a?.key === "vital-secrets" ? "checked" : ""}/> Disadvantage</label></div>`,
+      ok: { label: "Roll", callback: (e, btn) => ({
+        mod: Number(btn.form.elements.mod.value || 0),
+        adv: btn.form.elements.adv.checked, dis: btn.form.elements.dis.checked }) },
+      rejectClose: false
+    });
+    if (!choice) return;
+
+    const mode = choice.adv === choice.dis ? "1d20" : choice.adv ? "2d20kh" : "2d20kl";
+    const bonuses = [[agentBonus, "agent"], [choice.mod, "mod"]].filter(([v]) => v);
+    const roll = new Roll(bonuses.length ? `${mode} + ${bonuses.map(([v, l]) => `${v}[${l}]`).join(" + ")}` : mode);
+    await roll.evaluate();
+    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }),
+      flavor: `${a?.label ?? op.action}${op.target ? ` — ${op.target}` : ""} (DC ${op.dc})` });
+
+    const nat = roll.dice[0]?.results.find(r => r.active)?.result;
+    const diff = roll.total - op.dc;
+    const outcome = (nat === 20 || diff >= 10) ? "critSuccess"
+                  : diff >= 0 ? "success"
+                  : (nat === 1 || diff <= -10) ? "critFailure" : "failure";
+    if (diff <= -5) ui.notifications.warn(`Failed by ${-diff} — the agent may be captured (dead or turned).`);
+    return this._setIntrigueOutcome(op.id, outcome, `rolled ${roll.total} vs DC ${op.dc}${diff <= -5 ? ", agent possibly captured" : ""}`);
+  }
+
+  async _setIntrigueOutcome(opId, outcomeKey, rollText = "") {
     const sys  = this.document.system;
     const ops  = foundry.utils.deepClone(sys.intrigue?.ops ?? []);
-    const op   = ops.find(o => o.id === target.dataset.opId);
+    const op   = ops.find(o => o.id === opId);
     if (!op) return;
-    const outcome = target.dataset.outcome;
+    const outcome = outcomeKey;
     const first   = !op.outcome;           // effects apply only the first time an outcome is set
     op.outcome = op.outcome === outcome ? "" : outcome;
     const updates = { "system.intrigue.ops": ops };
@@ -1075,9 +1152,41 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     if (op.outcome) {
       const pf = outcome === "success" || outcome === "critSuccess" ? "passed" : "failed";
-      Object.assign(updates, this._logUpdate(`Intrigue — ${a?.label ?? op.action}${op.target ? `: ${op.target}` : ""}${op.agent ? ` (${op.agent})` : ""} — ${o.label} (${pf})${notes.length ? ` · ${notes.join(", ")}` : ""}`));
+      Object.assign(updates, this._logUpdate(`Intrigue — ${a?.label ?? op.action}${op.target ? `: ${op.target}` : ""}${op.agent ? ` (${op.agent})` : ""} — ${o.label} (${pf})${rollText ? ` · ${rollText}` : ""}${notes.length ? ` · ${notes.join(", ")}` : ""}`));
     }
     await this._updateActor(updates);
+
+    // A successful espionage operation against another kingdom uncovers something worth recording
+    if (op.outcome && ["success", "critSuccess"].includes(op.outcome) && SECRET_KINDS[op.action] && op.targetActor)
+      await this._recordSecret(op.id);
+  }
+
+  async _recordSecret(opId) {
+    const op = (this.document.system.intrigue?.ops ?? []).find(o => o.id === opId);
+    if (!op || !SECRET_KINDS[op.action]) return;
+    const esc = foundry.utils.escapeHTML ?? (t => t);
+    const res = await DialogV2.prompt({
+      window: { title: "Record discovered secret" },
+      content: `<p style="font-size:12px;">${esc(op.target)}</p>
+        <div class="form-group"><label>What was uncovered</label>
+          <select name="kind">${SECRET_KINDS[op.action].map(k => `<option>${esc(k)}</option>`).join("")}</select></div>
+        <div class="form-group"><label>Details</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
+      ok: { label: "Record", callback: (e, btn) => ({ kind: btn.form.elements.kind.value, text: btn.form.elements.text.value.trim() }) },
+      rejectClose: false
+    });
+    if (!res?.text) return;
+    const sys = this.document.system;
+    const secrets = foundry.utils.deepClone(sys.intrigue?.secrets ?? []);
+    secrets.push({ id: foundry.utils.randomID(), targetActor: op.targetActor, targetProvince: op.targetProvince ?? "",
+      kind: res.kind, text: res.text, turn: sys.turn.label || `T${sys.turn.number}` });
+    await this._updateActor({ "system.intrigue.secrets": secrets });
+  }
+
+  static async _km_recordSecret(event, target) { return this._recordSecret(target.dataset.opId); }
+
+  static async _km_removeSecret(event, target) {
+    const secrets = (this.document.system.intrigue?.secrets ?? []).filter(x => x.id !== target.dataset.secretId);
+    await this._updateActor({ "system.intrigue.secrets": foundry.utils.deepClone(secrets) });
   }
 
   static async _km_removeIntrigueOp(event, target) {
