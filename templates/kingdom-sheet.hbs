@@ -18,7 +18,7 @@
     {{else}}<p class="km-empty">No known rulers.</p>{{/if}}
     <div class="km-card-label"><i class="fas fa-map" aria-hidden="true"></i> Provinces</div>
     {{#if provinceNames}}
-    <ul class="km-limited-provinces">{{#each provinceNames}}<li>{{this}}</li>{{/each}}</ul>
+    <ul class="km-limited-provinces">{{#each provinceNames}}<li>{{name}}{{#if terrain}} <span class="km-limited-terrain">({{terrain}})</span>{{/if}}</li>{{/each}}</ul>
     {{else}}<p class="km-empty">No known provinces.</p>{{/if}}
   </section>
 {{else}}

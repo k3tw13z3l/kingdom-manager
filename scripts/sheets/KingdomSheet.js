@@ -674,8 +674,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       // Viewers below Observer only get the public face of the kingdom
       limitedView: !actor.testUserPermission(game.user, "OBSERVER"),
       knownRulers: rulers.filter(r => r.known),
-      provinceNames: items.filter(i => i.system?.assetType === "province")
-        .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map(i => i.name),
+      provinceNames: items.filter(i => i.system?.assetType === "province" && i.system.terrainType !== "realm")
+        .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+        .map(i => ({ name: i.name, terrain: i.system.terrain?.label ?? "" })),
       atrocityPenalty: sys.atrocity > 0 ? 2 + Math.floor(sys.atrocity / 4) : 0,
       canRoll, isGM,
       showMoveCost: game.settings.get("kingdom-manager", "showMoveCost"),

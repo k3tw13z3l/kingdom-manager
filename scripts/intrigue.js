@@ -105,5 +105,5 @@ export function intrigueTargets(self) {
 
 /** Provinces of a kingdom actor, for the target picker. */
 export function kingdomProvinces(actor) {
-  return actor.items.filter(i => i.system.assetType === "province").map(i => ({ id: i.id, name: i.name }));
+  return actor.items.filter(i => i.system.assetType === "province" && i.system.terrainType !== "realm").map(i => ({ id: i.id, name: i.name }));
 }

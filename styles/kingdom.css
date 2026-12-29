@@ -510,6 +510,7 @@
 .km-limited-rulers { display: flex; flex-wrap: wrap; gap: 10px; }
 .km-limited-ruler { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .km-limited-provinces { margin: 0; padding-left: 18px; }
+.km-limited-terrain { color: var(--km-text-secondary); font-size: 12px; }
 .km-rc-known { color: #1D7A56; }
 
 /* ── Intrigue ─────────────────────────────────────────────────────────────── */
