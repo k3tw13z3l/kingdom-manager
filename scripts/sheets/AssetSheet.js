@@ -1,6 +1,6 @@
 // scripts/sheets/AssetSheet.js
 
-import { findJournal } from "../helpers.js";
+import { findJournal, findUpgradeTemplate } from "../helpers.js";
 import { TERRAIN_TYPES, ASSET_TYPES, SECRECY_LEVELS, MEBHAIGL_MAX_LEVEL, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL, defaultSecrecy } from "../models/AssetItem.js";
 
 const { ItemSheetV2 }               = foundry.applications.sheets;
@@ -340,7 +340,7 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       requiredChecks:     sys.requiredChecks,
       journalName:        sys.journalId ? (findJournal(sys.journalId)?.name ?? sys.journalId) : "",
       upgradeName:        sys.upgradeTargetId
-        ? (this.item.parent?.items?.get(sys.upgradeTargetId)?.name ?? game.items?.get(sys.upgradeTargetId)?.name ?? sys.upgradeTargetId)
+        ? (this.item.parent?.items?.get(sys.upgradeTargetId)?.name ?? findUpgradeTemplate(sys.upgradeTargetId)?.name ?? sys.upgradeTargetId)
         : "",
     };
   }

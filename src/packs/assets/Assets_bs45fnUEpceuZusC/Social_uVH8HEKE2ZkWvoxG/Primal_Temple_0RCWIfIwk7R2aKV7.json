@@ -1,0 +1,80 @@
+{
+  "folder": "uVH8HEKE2ZkWvoxG",
+  "name": "Primal Temple",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 0,
+      "wealth": 0,
+      "social": 4,
+      "magic": 2
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 1,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "Pagan holy places are not uncommon on the Stolen lands, but this one is rare for having an actual Druid of consequential power serving the local believers. The local priest or priestess is usually 5-7th level, and willing to cast spells on behalf of the ruler.\n\nThis holy person also fullfills the role of a Greater Sage Agent for Obstacles, but it will not travel to another province.\n\nThe Primal Shrine can be used as a source 2 for realm spells.",
+    "location": "",
+    "unitType": "army",
+    "skipChecks": false,
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1781081224371,
+    "modifiedTime": 1788766477322,
+    "lastModifiedBy": null
+  },
+  "_id": "0RCWIfIwk7R2aKV7",
+  "_key": "!items!0RCWIfIwk7R2aKV7"
+}

@@ -1,0 +1,80 @@
+{
+  "folder": "7FSREOQSJ0PblWxb",
+  "name": "School",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/facilities/research.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 0,
+      "wealth": 2,
+      "social": 0,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 1,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "Schools encourage literacy and new skills in their students",
+    "location": "",
+    "unitType": "army",
+    "skipChecks": false,
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1783263345498,
+    "modifiedTime": 1783263467310,
+    "lastModifiedBy": null
+  },
+  "_id": "WjZNIXyAo35tLGDK",
+  "_key": "!items!WjZNIXyAo35tLGDK"
+}

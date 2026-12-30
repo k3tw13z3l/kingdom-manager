@@ -1,0 +1,80 @@
+{
+  "folder": "mKDjCdjOXjKnECeW",
+  "name": "Resource: Good Timber",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "resource",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 2,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "skipChecks": true,
+    "journalId": "",
+    "description": "Tall, strong timbers are needed for housing and shipping alike, and\nin an island archipelago the latter is never a trifle. A vast number\nof things vital to the survival of a community are carved out of\ntropical hardwoods or supple northern pines, and control over the\nharvesting of a rich stand of timber can bring neighbors into open\nconflict.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 300000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": "Item.cGExcQM5zXtEiE5W",
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780739199392,
+    "modifiedTime": 1781084123300,
+    "lastModifiedBy": null
+  },
+  "_id": "rzPqcRkBbmFEm7yp",
+  "_key": "!items!rzPqcRkBbmFEm7yp"
+}

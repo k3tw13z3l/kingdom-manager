@@ -5,7 +5,7 @@ import { KingdomActorData }                          from "./models/KingdomActor
 import { AssetItemData, TERRAIN_TYPES, ASSET_TYPES } from "./models/AssetItem.js";
 import { KingdomSheet }                              from "./sheets/KingdomSheet.js";
 import { AssetSheet }                                from "./sheets/AssetSheet.js";
-import { registerHelpers }                           from "./helpers.js";
+import { registerHelpers, loadAssetIndex }           from "./helpers.js";
 
 const STUB = Object.freeze({
   _redirectKeys() {},
@@ -101,6 +101,12 @@ function applyDarkMode(enabled) {
 }
 
 Hooks.once("ready", () => {
+  // The Kingdom Assets compendium's index, with the fields an upgrade suggestion shows
+  // (a kingdom sheet that is already open then shows the suggestions it could not show before)
+  loadAssetIndex()
+    .then(() => { for (const app of foundry.applications.instances.values()) if (app instanceof KingdomSheet) app.render(); })
+    .catch(err => console.error("Kingdom Manager | compendium index", err));
+
   // GM-side requests run one after another: a player's update and the reveal that depends on it
   // arrive back to back, and the reveal must see the update's result.
   let queue = Promise.resolve();

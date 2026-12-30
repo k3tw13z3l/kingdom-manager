@@ -1,0 +1,23 @@
+{
+  "_id": "DzwznJPMrU2lUpbl",
+  "name": "Trait",
+  "type": "Item",
+  "sorting": "a",
+  "sort": 0,
+  "color": null,
+  "flags": {},
+  "folder": "bs45fnUEpceuZusC",
+  "description": "",
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780673171676,
+    "modifiedTime": 1780673171676,
+    "lastModifiedBy": null
+  },
+  "_key": "!folders!DzwznJPMrU2lUpbl"
+}

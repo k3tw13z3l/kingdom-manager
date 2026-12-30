@@ -1,0 +1,80 @@
+{
+  "folder": "z4x2jgBjIeZsPsi7",
+  "name": "Merchant",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "unit",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 2,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "wealth",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "A merchant is a master of commerce. and can help resolve Poverty(Wealth) based obstacles.",
+    "location": "",
+    "unitType": "merchant",
+    "skipChecks": false,
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "14.371",
+    "systemId": "dnd5e",
+    "systemVersion": "6.1.2",
+    "createdTime": 1780674355693,
+    "modifiedTime": 1798586436510,
+    "lastModifiedBy": null
+  },
+  "_id": "wKq76nqvtJBjX42Q",
+  "_key": "!items!wKq76nqvtJBjX42Q"
+}

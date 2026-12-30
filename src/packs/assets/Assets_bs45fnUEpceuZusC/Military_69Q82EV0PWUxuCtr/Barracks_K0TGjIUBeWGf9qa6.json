@@ -1,0 +1,80 @@
+{
+  "folder": "69Q82EV0PWUxuCtr",
+  "name": "Barracks",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "shared_media/Tiles/2mtt%20Hex%20Tiles/Assets%20-%20300%20DPI%20(Print)/Extras/Pins%20-%20Banner%20(swords).webp",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 2,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 1,
+    "unitSlots": 1,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "Building a proper barracks allows these troops to be kept disciplined and ready for deployment. One military unit based in the province may eliminate its upkeep cost.",
+    "location": "",
+    "upgradeTargetId": "N7S7FFVmHGhRYW3e",
+    "unitType": "army",
+    "skipChecks": false,
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 200000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1796826192871,
+    "modifiedTime": 1796826518229,
+    "lastModifiedBy": null
+  },
+  "_id": "K0TGjIUBeWGf9qa6",
+  "_key": "!items!K0TGjIUBeWGf9qa6"
+}

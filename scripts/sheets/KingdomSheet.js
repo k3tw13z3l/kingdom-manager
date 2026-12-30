@@ -2,7 +2,7 @@
 
 import { STATS, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo } from "../models/AssetItem.js";
 import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
-import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE, findJournal } from "../helpers.js";
+import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE, findJournal, findUpgradeTemplate, loadUpgradeTemplate } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -1492,9 +1492,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const upgradeId = target.dataset.upgradeId;
     if (!item || !upgradeId) return;
 
-    const worldItem = game.items?.get(upgradeId);
+    const worldItem = await loadUpgradeTemplate(upgradeId);   // a world item, or an entry of the Kingdom Assets compendium
     if (!worldItem || !["asset","unit","mebhaigl"].includes(worldItem.system?.assetType)) {
-      ui.notifications.warn("Upgrade source item not found in the world items list.");
+      ui.notifications.warn("Upgrade source item not found in the world items or the Kingdom Assets compendium.");
       return;
     }
     // A Mebhaighl source can only be built up, and never beyond the magic its province has left
@@ -2020,10 +2020,10 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
         pills: Object.entries(upgradeItem.system.stats ?? {}).filter(([,v]) => v !== null && v !== 0).map(([s,v]) => ({ label: STAT_SHORT[s], cost: Math.abs(v) })),
       } : null;
 
-      // potentialUpgrade: upgradeTargetId points to a world item (not yet embedded)
+      // potentialUpgrade: upgradeTargetId points to a world item or a compendium entry (not yet embedded)
       let potentialUpgrade = null;
       if (!upgrade && i.system.upgradeTargetId) {
-        const worldItem = game.items?.get(i.system.upgradeTargetId);
+        const worldItem = findUpgradeTemplate(i.system.upgradeTargetId);
         if (worldItem && worldItem.system?.assetType === (i.system.assetType === "mebhaigl" ? "mebhaigl" : "asset")) {
           potentialUpgrade = { id: worldItem.id, name: worldItem.name, system: worldItem.system,
             pills: Object.entries(worldItem.system.stats ?? {}).filter(([,v]) => v !== null && v !== 0).map(([s,v]) => ({ label: STAT_SHORT[s], cost: Math.abs(v) })) };
@@ -2106,7 +2106,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
       } : null;
       let potentialUpgrade = null;
       if (!upgrade && i.system.upgradeTargetId) {
-        const worldItem = game.items?.get(i.system.upgradeTargetId);
+        const worldItem = findUpgradeTemplate(i.system.upgradeTargetId);
         if (worldItem && worldItem.system?.assetType === "unit") {
           potentialUpgrade = { id: worldItem.id, name: worldItem.name, system: worldItem.system,
             pills: Object.entries(worldItem.system.stats ?? {}).filter(([,v]) => v !== null && v !== 0).map(([s,v]) => ({ label: STAT_SHORT[s], cost: Math.abs(v) })) };

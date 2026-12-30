@@ -1,0 +1,80 @@
+{
+  "folder": "mKDjCdjOXjKnECeW",
+  "name": "Resource: Good Fishing",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "resource",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 2,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "skipChecks": true,
+    "journalId": "",
+    "description": "Great schools of fish teem here and make an inviting stop for any\nvillage’s boats. Unfortunately, such rich hunting also tends to suit\naquatic monsters, and pirates who wait for their chance to take\nsome luckless captain’s fishing boat and catch all together. Such\nresources often center around a small fishing village.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 200000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": "Item.cGExcQM5zXtEiE5W",
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780739111340,
+    "modifiedTime": 1781084117394,
+    "lastModifiedBy": null
+  },
+  "_id": "GjvWVrFXQMgbGcu2",
+  "_key": "!items!GjvWVrFXQMgbGcu2"
+}

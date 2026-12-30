@@ -1,0 +1,80 @@
+{
+  "folder": "z4x2jgBjIeZsPsi7",
+  "name": "Guardsman",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "unit",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 1,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "garrison",
+    "unitFeatureStat": "military",
+    "unitFeatureBonus": 1,
+    "skipChecks": false,
+    "journalId": "",
+    "description": "This unit has been trained in the measured techniques of police work and peacekeeping, and can overcome a local Military Obstacle. If a bonus is given, it is added to any Military saving throws the unit may make and the bonus is added to the Espionage DC.",
+    "location": "",
+    "upgradeTargetId": "z7CzobfUkL5Wjq1I",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780679518889,
+    "modifiedTime": 1788774610350,
+    "lastModifiedBy": null
+  },
+  "_id": "YpdG5KKHzBBkOj8I",
+  "_key": "!items!YpdG5KKHzBBkOj8I"
+}

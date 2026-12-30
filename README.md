@@ -56,6 +56,8 @@ Treasury points can be spent to boost rolls before or after the dice. Spending b
 
 The module ships a **Kingdom Assets** compendium (Item) for ready-made provinces, buildings, units, features and obstacles. Drag an entry from it onto a kingdom sheet exactly like a world item: it lands in the province you drop it on, and its build checks are created on the drop.
 
+The compendium's items are chained by their **Upgrades to** field (a Mebhaighl source of level 1 leads to level 2, and so on up to level 5). The upgrade suggestion on a kingdom sheet finds its target in the compendium as well as among the world's items, so an upgrade path works without copying anything into the world first; a world item with the same id is used in preference.
+
 ## Roll Checks
 
 All domain rolls follow the same structure:

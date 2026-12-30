@@ -1,0 +1,80 @@
+{
+  "folder": "69Q82EV0PWUxuCtr",
+  "name": "Watchtower",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "LpKutlbbJWe7nOOu",
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 2,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 1,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 1,
+    "unitSlots": 2,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "If it is garrisoned: It acts as a fortification in Warfare. No troops can travel unnoticed through the province.",
+    "location": "",
+    "upgradeTargetId": "Acv3Bp9SbBofYLYH",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "unitType": "army",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "skipChecks": false,
+    "subtype": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 200000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780311826080,
+    "modifiedTime": 1788765328387,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!LpKutlbbJWe7nOOu"
+}

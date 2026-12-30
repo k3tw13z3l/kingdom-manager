@@ -1,0 +1,80 @@
+{
+  "folder": "mKDjCdjOXjKnECeW",
+  "name": "Resource: Old Industry",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "resource",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 2,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "skipChecks": true,
+    "journalId": "",
+    "description": "The place was once a major work site, with massive industrial\nstructures for the production of some useful resource. Quarries\nwith heavy cranes and lifting tackle, dwarven smelters with great\nore-grinding engines, or even workshops manned by rows of\nendlessly diligent golem laborers might all fall under this heading.\nThe equipment is usually either too large or too integrated with\nthe local environment to survive removal, so use of it hinges on\ntaking and controlling the surrounding area.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 162500,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": "Item.cGExcQM5zXtEiE5W",
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780744239523,
+    "modifiedTime": 1781084127782,
+    "lastModifiedBy": null
+  },
+  "_id": "reKtdAypYfKnpJPT",
+  "_key": "!items!reKtdAypYfKnpJPT"
+}

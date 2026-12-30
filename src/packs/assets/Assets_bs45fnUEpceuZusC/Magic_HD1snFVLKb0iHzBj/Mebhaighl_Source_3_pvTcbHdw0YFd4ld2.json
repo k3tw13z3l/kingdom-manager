@@ -1,0 +1,80 @@
+{
+  "folder": "HD1snFVLKb0iHzBj",
+  "name": "Mebhaighl Source 3",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "mebhaigl",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": null,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 3
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "skipChecks": false,
+    "journalId": "",
+    "description": "When shaped by one wise in the ways of magic, mebhaighl can be pooled into great source manifestations, only through such holdings can wizardry domain magic be empowered and so true wizards  concern themselves greatly with the mebhaighl about them.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "vital",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 3,
+    "subtype": "",
+    "upgradeTargetId": "r0OAdiV11gauGOJV",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1788010401794,
+    "modifiedTime": 1788011218686,
+    "lastModifiedBy": null
+  },
+  "_id": "pvTcbHdw0YFd4ld2",
+  "_key": "!items!pvTcbHdw0YFd4ld2"
+}

@@ -1,0 +1,80 @@
+{
+  "folder": "rXbZu5Ue2pqMLHGI",
+  "name": "Activity: Martial Tradition",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "v8G7H6tga56VSOKx",
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "trait",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 2,
+      "wealth": null,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "skipChecks": true,
+    "journalId": "",
+    "description": "The locals fight, have fought, and will fight again. Every family can boast of its scars and sacrifices, and the trade of the blade is honored and cultivated by the natives. Unlike simple nests of unruly rabble, these locals have some deeper tradition to organize and focus their martial exertions, perhaps as descendants of some ancient military unit gone to civilian life or as disciples of some martial religious faith. Even the dullest commoner can be expected to know the rudiments of handling a spear and maneuvering to the sound of drums, trumpets and gongs.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "14.371",
+    "systemId": "dnd5e",
+    "systemVersion": "6.1.2",
+    "createdTime": 1780738474217,
+    "modifiedTime": 1798543830659,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!v8G7H6tga56VSOKx"
+}

@@ -1,0 +1,80 @@
+{
+  "folder": "z4x2jgBjIeZsPsi7",
+  "name": "Assassin",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "cUHtDtZwqIgshiOM",
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "unit",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 1,
+      "wealth": 2,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 2,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "assassin",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 2,
+    "skipChecks": false,
+    "journalId": "",
+    "description": "Whether ninja, zealot, sniper, or elite squad of special operatives, this agent is trained to get past the outer screen of bodyguards and pickets to make an attack on an opposing Agent or Hero.\n\nDC 15+guardsman bonus[var]+bodyguard[5].\n\nCheck: +2+mil; Dmg: 6d6+(mil_bonus)d6.",
+    "location": "",
+    "upgradeTargetId": "BBLWcBorMbziIQ28",
+    "obstacleLevel": 1,
+    "secrecy": "vital",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780674661410,
+    "modifiedTime": 1788777962856,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!cUHtDtZwqIgshiOM"
+}

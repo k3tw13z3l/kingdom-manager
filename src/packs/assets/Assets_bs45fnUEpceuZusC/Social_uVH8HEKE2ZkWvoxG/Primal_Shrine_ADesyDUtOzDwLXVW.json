@@ -1,0 +1,80 @@
+{
+  "folder": "uVH8HEKE2ZkWvoxG",
+  "name": "Primal Shrine",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "ADesyDUtOzDwLXVW",
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 0,
+      "wealth": 0,
+      "social": 2,
+      "magic": 1
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 1
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "Pagan holy places are not uncommon on the Stolen lands, but this one is rare for having an actual Druid of consequential power serving the local believers. The local priest or priestess is usually 3-5th level, and willing to cast spells on behalf of the ruler.\n\nThis holy person can also fill the role of a 'Sage Agent' for Obstacles in the province, but it will not travel to another province.\n\nThe Primal Shrine can be used as a source 1 for realm spells.",
+    "location": "",
+    "skipChecks": false,
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "unitType": "army",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780311394857,
+    "modifiedTime": 1788766383183,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!ADesyDUtOzDwLXVW"
+}

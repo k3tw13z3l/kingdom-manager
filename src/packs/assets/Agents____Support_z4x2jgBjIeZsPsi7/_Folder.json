@@ -1,0 +1,23 @@
+{
+  "_id": "z4x2jgBjIeZsPsi7",
+  "name": "Agents &  Support",
+  "type": "Item",
+  "sorting": "a",
+  "sort": 0,
+  "color": null,
+  "flags": {},
+  "folder": null,
+  "description": "",
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780306424098,
+    "modifiedTime": 1780674349481,
+    "lastModifiedBy": null
+  },
+  "_key": "!folders!z4x2jgBjIeZsPsi7"
+}

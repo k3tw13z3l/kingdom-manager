@@ -229,6 +229,42 @@ export function findJournal(ref) {
   return ref ? (game.journal?.get(ref) ?? game.journal?.getName(ref) ?? null) : null;
 }
 
+/** The module's compendium of ready-made kingdom assets (see module.json). */
+export const ASSET_PACK = "kingdom-manager.assets";
+
+/** What an upgrade suggestion shows of its target. They are kept in the compendium's index, so a suggestion can be
+ *  looked up synchronously while a sheet renders, without opening the pack. */
+const UPGRADE_INDEX_FIELDS = ["system.assetType", "system.unitType", "system.level", "system.subtype", "system.description", "system.stats"];
+
+/** Load the compendium's index with those fields. Called once, when the world is ready. */
+export async function loadAssetIndex() {
+  await game.packs?.get(ASSET_PACK)?.getIndex({ fields: UPGRADE_INDEX_FIELDS });
+}
+
+/**
+ * The asset an `upgradeTargetId` points to: a world item, else an entry of the Kingdom Assets compendium (whose ids the
+ * pack keeps, so a chain such as Shrine → Temple → Great Temple works from the compendium alone). An index entry holds
+ * stored data only, so `isUnit` / `isMebhaigl`, which a world item gets from its data model, are filled in here.
+ * Returns null when there is no such asset.
+ */
+export function findUpgradeTemplate(id) {
+  if (!id) return null;
+  const world = game.items?.get(id);
+  if (world) return world;
+  const entry = game.packs?.get(ASSET_PACK)?.index?.get(id);
+  if (!entry || entry.type !== "kingdom-manager.asset") return null;
+  const s = entry.system ?? {};
+  return { id: entry._id ?? id, name: entry.name, uuid: entry.uuid,
+    system: { ...s, stats: s.stats ?? {}, isUnit: s.assetType === "unit", isMebhaigl: s.assetType === "mebhaigl" } };
+}
+
+/** The same asset as a full document, for copying it onto a kingdom (a compendium entry is opened from its uuid). */
+export async function loadUpgradeTemplate(id) {
+  const found = findUpgradeTemplate(id);
+  if (!found) return null;
+  return found.documentName ? found : fromUuid(found.uuid);
+}
+
 export function currentCalendarLabel() {
   try {
     const cal = game.time?.calendar;
