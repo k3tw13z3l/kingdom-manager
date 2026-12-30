@@ -4,7 +4,7 @@ A FoundryVTT v13 module for managing a domain/kingdom in D&D 5e, designed for th
 
 ## Overview
 
-Kingdom Manager adds a custom Actor type (`kingdom`) and Item type (`asset`) to Foundry. A kingdom actor tracks ratings, provinces, assets, units, obstacles, rulers, treasury, and atrocity. Players with ownership of a linked ruler actor can participate in domain turns by rolling checks through the kingdom sheet.
+Kingdom Manager adds a custom Actor type (`kingdom`) and Item type (`asset`) to Foundry. A kingdom actor tracks ratings, provinces, assets, units, obstacles, rulers, treasury, and atrocity. Players with ownership of a linked ruler actor can participate in domain turns by rolling checks through the kingdom sheet. Kingdoms can also work against and with each other through **intrigue**: espionage, sabotage and diplomacy carried out by agents.
 
 ## Installation
 
@@ -68,9 +68,75 @@ All domain rolls follow the same structure:
 
 The build bonus applies to all four stats: Military (Barbarian, Fighter, Paladin, Ranger), Wealth (Bard, Rogue), Social (Bard, Cleric, Druid, Monk), Magic (Druid, Sorcerer, Warlock, Wizard).
 
+## Intrigue
+
+The Intrigue card on the kingdom sheet runs espionage, sabotage and diplomacy against other kingdoms. Every operation is carried out by one of your **agents**, an active unit of a fitting type (spy, diplomat, merchant, magistrate, prophet or sage), against a target kingdom and, for most operations, one of its provinces.
+
+### Running an operation
+
+1. **Start it.** Choose the operation, the target kingdom and province (or just a note for an NPC or a place), the agent, and what pays for it: a domain action or a ruler's personal turn. An agent can only be sent when it is mustered, not blocked by an obstacle, not already busy with an unfinished operation, and posted in the target province (or anywhere in the target domain for domain-wide operations). A unit's post is its "Region or territory" field. An agent with setback may ignore the order (a d6 against its setback value); the action is then wasted.
+2. **Check the DC.** The dialog fills in the DC from the target and shows a hint on how it is built. You can edit it and add a modifier (enemy assets, guards, building level).
+3. **Roll.** 1d20 plus the agent's Bonus, an extra modifier and treasury spent beforehand (+1 per point, up to 5), with optional advantage or disadvantage. A failed roll can be rescued with treasury (2 points = +1) or atrocity, as with build checks.
+4. **Outcome.** A natural 20, or beating the DC by 10 or more, is a **critical success**; meeting the DC is a **success**; a natural 1, or missing by 10 or more, is a **critical failure**; anything else is a **failure**. Players see the result of their roll; the GM can also set an outcome by hand.
+5. **A failed operation costs the agent.** How far the roll missed decides: 10 or more and the agent is killed; 5 or more and it is captured (a "Captured!" obstacle blocks the unit, and both kingdoms' turn logs note it); less than that and the agent gains a setback.
+
+Starting an operation, its outcome and what it uncovers are written to the turn log.
+
+### The DC
+
+All operations start from a base and add the target's defences (the **bonus** of a stat is floor(rating / 5), for a province floor((land value + its active assets) / 5)):
+
+| Operation type | DC |
+|---|---|
+| Minor secrets | 12 + target's domain Social + garrison units + counter-agent units − atrocity |
+| Major secrets | 14, otherwise the same |
+| Vital secrets | 14, otherwise the same, rolled with disadvantage |
+| All other operations (rescout, sabotage, diplomacy) | 12 + target's Social bonus (the province's when one is targeted, else the domain's) + its bonus in the operation's stat + the best counter-agent's Bonus − atrocity |
+| Sabotage building | 12 + the building's stats, upkeep and level; to destroy the building rather than hamper it, add 4 yourself with the modifier |
+
+- **Garrison units** are the target's units of type garrison (housed or not) plus its army units that are housed in a building's unit slots; an army in the field does not count. For a whole domain each unit adds 1. For a province, only the units stationed or housed there count, each adding its Bonus (at least 1).
+- **Counter-agents** are the target's units of the same type as your agent, counted in the same way.
+- **Atrocity** of the target lowers the DC by its upkeep penalty (2 + floor(atrocity / 4)).
+- The operation's stat is Military for sap morale, desertion and foment unrest, Wealth for crime spree, Social for rumour and Magic for preach end of the world; it can be changed in the dialog. Switch side adds the domain's Wealth as well. The secrets operations have no stat choice.
+
+### Operations
+
+| Category | Operation | Agents | Success |
+|---|---|---|---|
+| Espionage | Minor secrets | Spy, Diplomat, Merchant | One random result, see below |
+| Espionage | Major secrets | Spy | One random result |
+| Espionage | Vital secrets | Spy | One random result |
+| Espionage | Rescout | Spy | Refreshes up to 2 + the agent's Bonus of the items you already know about, oldest first |
+| Sabotage | Sap morale | Spy | −2 on an enemy unit's morale checks |
+| Sabotage | Desertion | Spy | An enemy unit disbands |
+| Sabotage | Switch side | Spy | An enemy unit switches sides |
+| Sabotage | Foment unrest | Spy, Diplomat | A Military (Disorder or Uprising) obstacle, level 1d4 |
+| Sabotage | Organise crime spree | Spy, Magistrate, Merchant | Magistrate: Social (Corruption). Merchant: Wealth (Poverty). Spy: either. Level 1d4 |
+| Sabotage | Spread rumour or scandal | Spy, Diplomat | A Social (Despair) obstacle, level 1d4 |
+| Sabotage | Sabotage building | Spy | An upkeep obstacle on the building, level 1d4, or the building is destroyed |
+| Sabotage | Preach end of the world | Prophet, Sage | Prophet: Social (Despair). Sage: Magic (Ignorance). Level 1d4 |
+| Diplomacy | Influence | Diplomat | Relationship with a kingdom: +2 on a critical success, +1 on a success, −1 on a critical failure |
+| Diplomacy | Broker a trade deal | Diplomat, Merchant | Treasury: +1d4+1 on a critical success, +2 on a success, −1d4 on a critical failure |
+
+Obstacles caused by sabotage are created in the target's province by the GM's client, so they appear on the target kingdom's sheet. Relationships run from Hostile through Unfriendly, Indifferent and Friendly to Helpful.
+
+### Secrets
+
+Each secrets operation draws one result at random. Physical assets, resource assets and army units are picked for you: up to 2 + the agent's Bonus items of the target that you do not know yet (army units include its garrison units). The other results (alliances, custom assets and Mebhaighl sources, domain modifiers, ruler levels, fortification weaknesses, trade secrets) open a text box on the GM's screen to fill in what was found.
+
+| Operation | Possible results |
+|---|---|
+| Minor | Embassies, treaties and allies · unknown physical assets · unknown resource assets · a minor trade secret (+1 treasury) · **nothing discovered** (it is never used up, so it can come up again) |
+| Major | Army units · custom assets and Mebhaighl sources · domain modifiers · a major trade secret (+1d4 treasury) · **a minor secret**, rolled on the minor list |
+| Vital | Secret ways into fortifications · ruler level and magic items · a vital trade secret (+2 + 1d4 treasury) · **a major secret**, rolled on the major list |
+
+Trade secrets also pay the spying kingdom: the amount is rolled when the secret is revealed, added to its treasury and shown in the turn log. The text is optional for them, and an empty text still pays. A minor or major secret found by a higher operation is marked as such in the list, the log and the dialog. Everything you have found is kept in the card's list of discovered secrets, and a kingdom that is only visible to you in its public view shows what your own kingdoms have discovered about it.
+
 ## Player Permissions
 
 Players with Owner permission on a linked ruler actor can open the kingdom sheet (requires at least Observer permission on the kingdom actor) and roll checks for their ruler. They cannot edit assets, delete items, adjust treasury or atrocity, or use GM-only manual check toggles. All player rolls are proxied through the GM client via socket.
+
+Intrigue is open to players with Observer permission on the kingdom. They can start operations and roll them; the buttons that set an outcome by hand are GM-only. A player can target the kingdoms they have Limited permission on, and the GM can target any. A kingdom a player only has Limited access to shows a public view: its heraldry and motto, its known rulers, its provinces and the secrets that the player's own kingdoms have discovered about it. Work that changes the target kingdom (revealing secrets, creating obstacles, capturing an agent) is carried out by the GM's client.
 
 ## Settings
 
