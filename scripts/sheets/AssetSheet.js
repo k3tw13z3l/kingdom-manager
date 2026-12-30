@@ -48,12 +48,16 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       }
     }
 
-    // Recompute wealth and social when experience or mercenary change on army units
-    if (data.system !== undefined && this.item.system.assetType === "unit" && this.item.system.tier) {
-      const changingExp  = data.system.experience !== undefined;
-      const changingMerc = data.system.mercenary  !== undefined;
-      if (changingExp || changingMerc) {
-        const sys        = this.item.system;
+    // The whole form is submitted on every change, so experience and mercenary are always in `data`: only react to a
+    // real change of either, otherwise every edit would overwrite a hand-edited Social, Wealth or Level.
+    const sys = this.item.system;
+    if (data.system !== undefined && sys.assetType === "unit") {
+      const changingExp  = data.system.experience !== undefined && data.system.experience !== sys.experience;
+      const changingMerc = data.system.mercenary  !== undefined && !!data.system.mercenary !== !!sys.mercenary;
+      // An army unit's level follows its experience
+      if (changingExp && (sys.unitType ?? "army") === "army") data.system.level = EXP_LEVEL[data.system.experience] ?? 1;
+      // A unit dropped from a warfare actor also recomputes its Wealth and Social upkeep (Social from the stored ancestry match)
+      if ((changingExp || changingMerc) && sys.warfareActorId) {
         const tier       = sys.tier ?? 1;
         const experience = data.system.experience ?? sys.experience ?? "regular";
         const mercenary  = data.system.mercenary  ?? sys.mercenary  ?? false;
@@ -64,7 +68,6 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         data.system.stats = data.system.stats ?? {};
         data.system.stats.wealth = tier + (EXP_WEALTH[experience] ?? 0);
         data.system.stats.social = socialCost > 0 ? socialCost : null;
-        if (changingExp) data.system.level = EXP_LEVEL[experience] ?? 1;
       }
     }
 

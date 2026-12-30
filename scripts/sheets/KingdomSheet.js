@@ -694,7 +694,10 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const rankLabel         = linked
         ? (isPlayerCharacter ? `Lv ${level}` : `CR ${cr}`)
         : `Prof +${r.profBonus ?? 0}`;
-      return { ...r, actorImg: linked?.img ?? "icons/svg/mystery-man.svg", profStats,
+      // The race found for the ruler (what a dropped warfare unit's ancestry is compared with); empty without a linked actor
+      const races     = linked ? actorRaces(linked) : [];
+      const raceLabel = linked ? (races.length ? races.map(r => r.replace(/\b\p{L}/gu, c => c.toUpperCase())).join(" / ") : "no race found") : "";
+      return { ...r, actorImg: linked?.img ?? "icons/svg/mystery-man.svg", profStats, raceLabel,
         hasMil: profStats.includes("military"), hasWea: profStats.includes("wealth"),
         hasSoc: profStats.includes("social"),   hasMag: profStats.includes("magic"),
         noneProf: profStats.length === 0, isGM,
@@ -869,14 +872,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const expWealthBonus = EXP_WEALTH[sys.experience] ?? 0;
 
     // Check whether any ruler's race matches the unit's ancestry (case-insensitive substring)
-    const rulers    = this.document.system.rulers ?? [];
-    const raceMatch = rulers.some(ruler => {
-      const linked = game.actors?.find(a => a.name === ruler.name);
-      if (!linked) return false;
-      const raceRaw = linked.system?.details?.race ?? linked.system?.details?.raceOrType ?? linked.items?.find(i => i.type === "race")?.name ?? "";
-      const race = (typeof raceRaw === "string" ? raceRaw : (raceRaw?.name ?? raceRaw?.value ?? "")).toLowerCase();
-      return race.length > 0 && (race.includes(ancestry) || ancestry.includes(race));
-    });
+    const { raceMatch, report } = rulerAncestryMatch(this.document.system.rulers ?? [], ancestry);
+    if (!raceMatch && report.length)
+      ui.notifications.info(`${actor.name}: no ruler matches its ancestry "${ancestry}", so it costs 2 Social upkeep. Rulers: ${report.join("; ")}.`);
 
     // Muster DCs
     const militaryDC = 10 + 2 * tier;
@@ -1860,6 +1858,32 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 }
 
 // ── Module-level helpers ───────────────────────────────────────────────────────
+
+/**
+ * The race names of an actor, lowercase: its race/species item (player characters), or what an NPC has instead —
+ * the creature subtype ("human") or custom type. Raw ids and the generic creature type ("humanoid") are left out.
+ */
+export function actorRaces(actor) {
+  const d = actor?.system?.details ?? {};
+  const names = [d.race?.name, actor?.items?.find(i => i.type === "race")?.name, d.type?.subtype, d.type?.custom];
+  return [...new Set(names.filter(n => typeof n === "string").map(n => n.trim().toLowerCase()).filter(Boolean))];
+}
+
+/**
+ * Does any ruler share the unit's ancestry? Rulers are found by actor name; a race matches when one name contains the
+ * other. `report` says what was found for each ruler, for the notice shown when nothing matches.
+ */
+export function rulerAncestryMatch(rulers, ancestry) {
+  const report = [];
+  let raceMatch = false;
+  for (const ruler of rulers) {
+    const linked = game.actors?.find(a => a.name === ruler.name);
+    const races  = linked ? actorRaces(linked) : [];
+    if (races.some(r => r.includes(ancestry) || ancestry.includes(r))) raceMatch = true;
+    report.push(`${ruler.name} (${linked ? (races.length ? races.join(" / ") : "no race found") : "no actor with this name"})`);
+  }
+  return { raceMatch, report };
+}
 
 function buildBlockedIds(items) {
   const blocked = new Set();

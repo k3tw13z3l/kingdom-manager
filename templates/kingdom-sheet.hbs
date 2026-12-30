@@ -173,7 +173,7 @@
       </div>
       <div class="km-rc-info">
         <span class="km-rc-name">{{name}}</span>
-        <span class="km-rc-class">{{rulerClass}} · {{rankLabel}} · Prof +{{profBonus}}</span>
+        <span class="km-rc-class">{{#if raceLabel}}{{raceLabel}} · {{/if}}{{rulerClass}} · {{rankLabel}} · Prof +{{profBonus}}</span>
         <div class="km-rc-tags">
           {{#if hasMil}}<span class="km-prof-tag km-pt-mil">Military</span>{{/if}}
           {{#if hasWea}}<span class="km-prof-tag km-pt-wea">Wealth</span>{{/if}}
