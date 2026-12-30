@@ -43,7 +43,8 @@ jobs:
             scripts/ \
             styles/ \
             templates/ \
-            lang/
+            lang/ \
+            packs/
 
       - name: Create Release
         uses: ncipollo/release-action@v1

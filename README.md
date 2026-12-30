@@ -52,6 +52,10 @@ Treasury points can be spent to boost rolls before or after the dice. Spending b
 | Unit | A mustered force or agent that draws upkeep and can resolve obstacles |
 | Obstacle | A problem that drains stats or disables a specific asset or unit |
 
+## Asset Compendium
+
+The module ships a **Kingdom Assets** compendium (Item) for ready-made provinces, buildings, units, features and obstacles. Drag an entry from it onto a kingdom sheet exactly like a world item: it lands in the province you drop it on, and its build checks are created on the drop.
+
 ## Roll Checks
 
 All domain rolls follow the same structure:

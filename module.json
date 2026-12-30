@@ -41,6 +41,19 @@
       }
     }
   },
+  "packs": [
+    {
+      "name": "assets",
+      "label": "Kingdom Assets",
+      "path": "packs/assets",
+      "type": "Item",
+      "system": "dnd5e",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      }
+    }
+  ],
   "socket": true,
   "url": "#{URL}#",
   "manifest": "#{MANIFEST}#",
