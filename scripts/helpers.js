@@ -250,7 +250,11 @@ export function turnTag(kingdom) {
 
 export const LOG_PAGE_SIZE = 30;
 
-/** Parse a log entry like "[T4|Flamerule 1492] text" (or legacy "[T4] text") into { tag, text, resultClass } */
+/**
+ * Parse a log entry like "[T4|Flamerule 1492] text" (or legacy "[T4] text") into { tag, text, resultClass }.
+ * The stored prefix stays as it is (the build-check limit and the log import read it); only the shown tag is
+ * "Flamerule 1492 - Turn 4", or "Turn 4" when the entry has no calendar date.
+ */
 export function parseLogEntry(entry) {
   const match = entry.match(/^\[T(\d+)(?:\|([^\]]*))?\]\s*(.*)/);
   if (match) {
@@ -258,7 +262,8 @@ export function parseLogEntry(entry) {
     let resultClass = "";
     if (/passed/i.test(text)) resultClass = "km-log-pass";
     if (/failed/i.test(text)) resultClass = "km-log-fail";
-    return { tag: match[2] || `T${match[1]}`, text, resultClass };
+    const turn = `Turn ${match[1]}`;
+    return { tag: match[2] ? `${match[2]} - ${turn}` : turn, text, resultClass };
   }
   return { tag: "—", text: entry, resultClass: "" };
 }
