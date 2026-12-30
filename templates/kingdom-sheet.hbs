@@ -219,7 +219,7 @@
             <i class="fas {{terrain.icon}} km-prov-icon" aria-hidden="true"></i>
             <div class="km-province-identity">
               {{#if item.system.journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{item.system.journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}<span class="km-province-name">{{name}}</span>
-              <span class="km-province-terrain">{{terrain.label}}{{#if @root.showMoveCost}} · move {{terrain.moveCost}}{{/if}}</span>
+              <span class="km-province-terrain">{{#if item.system.subtype}}{{item.system.subtype}} · {{/if}}{{terrain.label}}{{#if @root.showMoveCost}} · move {{terrain.moveCost}}{{/if}}</span>
             </div>
             <div class="km-province-stats">
               <div class="km-province-base-stats">
@@ -261,7 +261,7 @@
 
           {{#each assets}}
           <div class="km-asset-row {{#if isBlocked}}km-asset-blocked{{/if}}{{#if unitSlots}} km-garrison-slot{{/if}}" data-item-id="{{id}}">
-            <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}</span>
+            <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if system.subtype}}<span class="km-asset-subtype">{{system.subtype}}</span>{{/if}}</span>
             <div class="km-asset-pills">
               {{#each (statPills system.stats)}}<span class="km-pill {{cssClass}}">{{label}}</span>{{/each}}
               {{#if system.devCost}}<span class="km-pill km-pill-dev">Dev {{system.devCost}}</span>{{/if}}
@@ -309,6 +309,7 @@
               <span class="km-unit-agent-tag">{{capitalize unitType}}</span>
               {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{featureLabel}} +{{featureBonus}}</span>{{/if}}
               {{#if setback}}<span class="km-unit-setback" title="Each order is ignored on a d6 roll of {{setback}} or less">Setback {{setback}}</span>{{/if}}
+              {{#if system.subtype}}<span class="km-asset-subtype">{{system.subtype}}</span>{{/if}}
             </span>
             {{#if isGarrisoned}}
               <i class="fas fa-home km-garrison-icon" title="Upkeep covered by garrison" aria-hidden="true"></i>
@@ -339,7 +340,7 @@
 
           {{#each wipAssets}}
           <div class="km-asset-row km-asset-wip" data-item-id="{{id}}">
-            <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}</span>
+            <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if system.subtype}}<span class="km-asset-subtype">{{system.subtype}}</span>{{/if}}</span>
             <div class="km-asset-pills">
               {{#each (statPills system.stats)}}<span class="km-pill {{cssClass}}">{{label}}</span>{{/each}}
               {{#if system.devCost}}<span class="km-pill km-pill-dev">Dev {{system.devCost}}</span>{{/if}}
@@ -385,7 +386,7 @@
         {{! Orphaned WIP items — no province assigned}}
         {{#each orphanedWip}}
         <div class="km-asset-row km-asset-wip km-orphaned-wip-row" data-item-id="{{id}}">
-          <span class="km-asset-name">{{name}} <span class="km-orphaned-province-note">(no province)</span></span>
+          <span class="km-asset-name">{{name}} <span class="km-orphaned-province-note">(no province)</span>{{#if system.subtype}}<span class="km-asset-subtype">{{system.subtype}}</span>{{/if}}</span>
           <div class="km-asset-pills"></div>
           <span class="km-badge km-badge-unassigned">Unassigned</span>
           {{#if isGM}}<div class="km-asset-actions">
@@ -411,7 +412,7 @@
         {{/if}}
         {{#each wipUnits}}
         <div class="km-asset-row km-asset-wip" data-item-id="{{id}}">
-          <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}</span>
+          <span class="km-asset-name">{{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if system.subtype}}<span class="km-asset-subtype">{{system.subtype}}</span>{{/if}}</span>
           <div class="km-asset-pills">
             {{#each (statPills system.stats)}}<span class="km-pill {{cssClass}}">{{label}}</span>{{/each}}
           </div>
@@ -442,6 +443,7 @@
               {{#if isGarrisoned}}<i class="fas fa-home km-garrison-icon" title="Upkeep covered by garrison" aria-hidden="true"></i>{{/if}}
               {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{featureLabel}} +{{featureBonus}}</span>{{/if}}
               {{#if setback}}<span class="km-unit-setback" title="Each order is ignored on a d6 roll of {{setback}} or less">Setback {{setback}}</span>{{/if}}
+              {{#if system.subtype}}<span class="km-asset-subtype">{{system.subtype}}</span>{{/if}}
             </span>
             <span class="km-unit-loc">{{provinceName}}</span>
             <span>

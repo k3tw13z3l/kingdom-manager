@@ -111,7 +111,7 @@ export function registerHelpers() {
 <div class="km-potential-upgrade-block" id="upgpot-{{id}}" style="display:none;">\
 <div class="km-asset-row km-potential-upgrade-row">\
 {{#if potentialUpgrade.system.isUnit}}<i class="{{unitTypeIcon potentialUpgrade.system.unitType}} km-unit-type-icon" aria-hidden="true"></i>{{/if}}\
-<span class="km-asset-name km-upgrade-icon"><i class="fas fa-arrow-circle-up" aria-hidden="true"></i> {{potentialUpgrade.name}}{{#if potentialUpgrade.system.isMebhaigl}} · level {{potentialUpgrade.system.level}}{{/if}}</span>\
+<span class="km-asset-name km-upgrade-icon"><i class="fas fa-arrow-circle-up" aria-hidden="true"></i> {{potentialUpgrade.name}}{{#if potentialUpgrade.system.isMebhaigl}} · level {{potentialUpgrade.system.level}}{{/if}}{{#if potentialUpgrade.system.subtype}}<span class="km-asset-subtype">{{potentialUpgrade.system.subtype}}</span>{{/if}}</span>\
 <div class="km-asset-pills">\
 {{#if potentialUpgrade.system.isUnit}}\
 {{#each potentialUpgrade.pills}}<span class="km-pill km-pill-upk">{{label}} -{{cost}}</span>{{/each}}\
@@ -159,7 +159,7 @@ export function registerHelpers() {
   Handlebars.registerPartial("km-upgrade-wip", `\
 <div class="km-asset-row km-asset-wip km-upgrade-row" data-item-id="{{id}}">\
 {{#if system.isUnit}}<i class="{{unitTypeIcon system.unitType}} km-unit-type-icon" aria-hidden="true"></i>{{/if}}\
-<span class="km-asset-name"><i class="fas fa-arrow-circle-up km-upgrade-icon" aria-hidden="true"></i> {{name}}{{#if system.isMebhaigl}} · level {{system.level}}{{/if}}</span>\
+<span class="km-asset-name"><i class="fas fa-arrow-circle-up km-upgrade-icon" aria-hidden="true"></i> {{name}}{{#if system.isMebhaigl}} · level {{system.level}}{{/if}}{{#if system.subtype}}<span class="km-asset-subtype">{{system.subtype}}</span>{{/if}}</span>\
 <div class="km-asset-pills">\
 {{#if system.isUnit}}\
 {{#each pills}}<span class="km-pill km-pill-upk">{{label}} -{{cost}}</span>{{/each}}\

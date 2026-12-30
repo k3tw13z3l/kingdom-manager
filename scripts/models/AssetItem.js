@@ -201,6 +201,8 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
       skipChecks:       new fields.BooleanField({ initial: false }),
       journalId:        new fields.StringField({ initial: "", nullable: true }),
       description:      new fields.StringField({ initial: "" }),
+      // Cosmetic only: a label shown next to the name on the kingdom sheet ("Stone circle" · "primal temple")
+      subtype:          new fields.StringField({ initial: "" }),
       location:         new fields.StringField({ initial: "" }),
       // ID of the asset item this will replace when activated (upgrade flow)
       upgradeTargetId:  new fields.StringField({ initial: "", nullable: true }),
