@@ -239,6 +239,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   _attachSortListeners(win) {
+    // Same helper as in _onRender: registered on the window and tracked so _onClose removes it
+    const on = (type, fn) => { win.addEventListener(type, fn); this._winListeners.push([win, type, fn]); };
+
     let _dragId = null;
     const ROW_SEL = ".km-asset-row[data-item-id], .km-province-block[data-item-id], .km-unit-row[data-item-id]";
 
