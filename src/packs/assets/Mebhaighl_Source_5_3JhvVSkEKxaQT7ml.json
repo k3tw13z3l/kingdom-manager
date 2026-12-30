@@ -9,10 +9,9 @@
       }
     }
   },
-  "_id": "3JhvVSkEKxaQT7ml",
   "img": "systems/dnd5e/icons/svg/documents/item.svg",
   "system": {
-    "assetType": "asset",
+    "assetType": "mebhaigl",
     "provinceId": "",
     "terrainType": "plains",
     "stats": {
@@ -46,11 +45,11 @@
     "description": "When shaped by one wise in the ways of magic, mebhaighl can be pooled into great source manifestations, only through such holdings can wizardry domain magic be empowered and so true wizards  concern themselves greatly with the mebhaighl about them.",
     "location": "",
     "obstacleLevel": 1,
-    "secrecy": "minor",
+    "secrecy": "vital",
     "obstacleType": "",
     "setback": 0,
     "resolveTurn": 0,
-    "level": 1,
+    "level": 5,
     "subtype": "",
     "upgradeTargetId": "",
     "garrisonAssetId": "",
@@ -72,9 +71,10 @@
     "coreVersion": "13.351",
     "systemId": "dnd5e",
     "systemVersion": "5.2.5",
-    "createdTime": 1780742324593,
-    "modifiedTime": 1788011307509,
+    "createdTime": 1788010401794,
+    "modifiedTime": 1788011218686,
     "lastModifiedBy": null
   },
+  "_id": "3JhvVSkEKxaQT7ml",
   "_key": "!items!3JhvVSkEKxaQT7ml"
 }

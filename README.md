@@ -122,13 +122,27 @@ Obstacles caused by sabotage are created in the target's province by the GM's cl
 
 ### Secrets
 
-Each secrets operation draws one result at random. Physical assets, resource assets and army units are picked for you: up to 2 + the agent's Bonus items of the target that you do not know yet (army units include its garrison units). The other results (alliances, custom assets and Mebhaighl sources, domain modifiers, ruler levels, fortification weaknesses, trade secrets) open a text box on the GM's screen to fill in what was found.
+Each secrets operation draws one result at random. Items of the target are picked for you: up to 2 + the agent's Bonus items that you do not know yet. They can be buildings (physical assets), resources, army and garrison units, agents (spies, assassins, bodyguards, merchants) and Mebhaighl sources. The other results (alliances, custom assets, domain modifiers, ruler levels, fortification weaknesses, trade secrets) open a text box on the GM's screen to fill in what was found.
+
+**The Secrecy label decides which operation can find an item.** Every asset, resource and unit has a Secrecy setting (Minor, Major or Vital) on its sheet, and only an operation of that tier can pick it. A secret knightly order's hideout labelled *Major* is never found by a minor operation, while the public chapterhouse of a better-known order can stay *Minor*. A minor or major secret that a higher operation rolls on a lower list uses that list's label.
+
+A new item starts with the default label of its type, and you can change it on any item:
+
+| Label | Starts on |
+|---|---|
+| Minor | Buildings, resources, garrison units, merchants and the other unit types |
+| Major | Army units, bodyguards |
+| Vital | Spies, assassins, Mebhaighl sources |
+
+Changing an item's type moves its label to the new type's default, unless you had set the label yourself. Diplomats, guardsmen, magistrates, prophets, sages, wardens, traits and provinces are never picked, so their label has no effect.
+
+Items you already know are not offered again, so another attempt can only turn up the others (or a written result, or nothing). A Mebhaighl source of level 0 is no source and is never picked.
 
 | Operation | Possible results |
 |---|---|
-| Minor | Embassies, treaties and allies · unknown physical assets · unknown resource assets · a minor trade secret (+1 treasury) · **nothing discovered** (it is never used up, so it can come up again) |
-| Major | Army units · custom assets and Mebhaighl sources · domain modifiers · a major trade secret (+1d4 treasury) · **a minor secret**, rolled on the minor list |
-| Vital | Secret ways into fortifications · ruler level and magic items · a vital trade secret (+2 + 1d4 treasury) · **a major secret**, rolled on the major list |
+| Minor | Embassies, treaties and allies · a minor trade secret (+1 treasury) · items labelled **Minor** · **nothing discovered** (it is never used up, so it can come up again) |
+| Major | Custom assets · domain modifiers · a major trade secret (+1d4 treasury) · items labelled **Major** · **a minor secret**, rolled on the minor list |
+| Vital | Secret ways into fortifications · ruler level and magic items · a vital trade secret (+2 + 1d4 treasury) · items labelled **Vital** · **a major secret**, rolled on the major list |
 
 Trade secrets also pay the spying kingdom: the amount is rolled when the secret is revealed, added to its treasury and shown in the turn log. The text is optional for them, and an empty text still pays. A minor or major secret found by a higher operation is marked as such in the list, the log and the dialog. Everything you have found is kept in the card's list of discovered secrets, and a kingdom that is only visible to you in its public view shows what your own kingdoms have discovered about it.
 

@@ -14,16 +14,16 @@ const SECRET_DC_NOTE = "Garrison units = all its garrison units plus its army un
 export const INTRIGUE_ACTIONS = [
   { key: "minor-secrets", scope: "either", agentTypes: ["spy", "diplomat", "merchant"], defaultStat: "none", noStat: true, terms: [],  cat: "espionage", label: "Minor secrets (domain/province)", agents: "Spy",
     hint: "DC 12 + domain Social + garrison units + counter-agent units − atrocity", dcNote: SECRET_DC_NOTE,
-    effect: "One of (random): embassies/treaties/allies (Diplomat) · list 2+spy bonus unknown physical assets · list 2+spy bonus unknown resource assets (Merchant, Diplomat) · minor trade secret +1 treasury (Merchant, Diplomat) · nothing discovered (can come up more than once)" },
+    effect: "One of (random): embassies/treaties/allies (Diplomat) · list 2+spy bonus unknown items: physical assets, resource assets (Merchant, Diplomat), army units, agents, Mebhaighl sources · minor trade secret +1 treasury (Merchant, Diplomat) · nothing discovered (can come up more than once). An item is only eligible when its Secrecy is Minor." },
   { key: "rescout", scope: "either",        cat: "espionage", agentTypes: ["spy"], defaultStat: "none", noStat: true, terms: [], label: "Rescout (refresh known intel)", agents: "Spy",
     hint: "DC +0",
     effect: "Success refreshes up to 2+spy bonus of the items you already know about in the target (oldest first)" },
   { key: "major-secrets", scope: "either", agentTypes: ["spy"], defaultStat: "none", noStat: true, terms: [],  cat: "espionage", label: "Major secrets (domain/province)", agents: "Spy",
     hint: "DC 14 + domain Social + garrison units + counter-agent units − atrocity", dcNote: SECRET_DC_NOTE,
-    effect: "One of (random): list 2+spy bonus army units · list 2+spy bonus custom assets / Mebhaighl sources · domain modifiers · major trade secret +1d4 treasury · a minor secret (rolled on the minor list)" },
+    effect: "One of (random): list 2+spy bonus unknown items: army units, physical assets, resource assets, agents, Mebhaighl sources · list 2+spy bonus custom assets / Mebhaighl sources · domain modifiers · major trade secret +1d4 treasury · a minor secret (rolled on the minor list). An item is only eligible when its Secrecy is Major." },
   { key: "vital-secrets", scope: "either", agentTypes: ["spy"], defaultStat: "none", noStat: true, terms: [],  cat: "espionage", label: "Vital secrets (domain/province)", agents: "Spy",
     hint: "DC 14 + domain Social + garrison units + counter-agent units − atrocity", dcNote: `${SECRET_DC_NOTE} Rolled with disadvantage.`,
-    effect: "One of (random): secret ways into fortifications (reduces fortification effectiveness in warfare) · level and magic items of rulers · vital trade secret +2+1d4 treasury · a major secret (rolled on the major list)" },
+    effect: "One of (random): secret ways into fortifications (reduces fortification effectiveness in warfare) · level and magic items of rulers · list 2+spy bonus unknown items: physical assets, resource assets, army units, agents, Mebhaighl sources · vital trade secret +2+1d4 treasury · a major secret (rolled on the major list). An item is only eligible when its Secrecy is Vital." },
 
   { key: "sap-morale", scope: "province", agentTypes: ["spy", "diplomat"], defaultStat: "military", terms: [],     cat: "sabotage", label: "Sap morale (enemy unit)", agents: "Spy, Diplomat",
     hint: "DC + Province Military bonus", effect: "-2 on the unit's morale checks" },
@@ -225,6 +225,8 @@ const KIND_DEFS = {
   "resource-assets": { label: "Unknown resource assets", noun: "resource assets", pick: { assetType: "resource" } },
   "minor-trade":     { label: "Minor trade secret", treasury: "1" },
   "army-units":      { label: "Army units",             noun: "army units",      pick: { assetType: "unit", unitTypes: ["army", "garrison"] } },
+  "agents":          { label: "Unknown agents",         noun: "agents",          pick: { assetType: "unit", unitTypes: ["spy", "assassin", "bodyguard", "merchant"] } },
+  "mebhaighl-sources": { label: "Unknown Mebhaighl sources", noun: "Mebhaighl sources", pick: { assetType: "mebhaigl", minLevel: 1 } },   // level 0 is no source
   "custom-assets":   { label: "Custom assets / Mebhaighl sources" },
   "domain-mods":     { label: "Domain modifiers" },
   "trade":           { label: "Major trade secret", treasury: "1d4" },
@@ -233,11 +235,16 @@ const KIND_DEFS = {
   "major-trade":     { label: "Vital trade secret", treasury: "2+1d4" },
 };
 
+/** The kinds that pick the target's own items (see `pick` in KIND_DEFS). Every tier offers all of them; an item is only
+ *  eligible on the list of the tier its `secrecy` label names (see `poolFor` in revealIntel). */
+const ITEM_KINDS = ["physical-assets", "resource-assets", "army-units", "agents", "mebhaighl-sources"];
+const withItemKinds = own => [...own, ...ITEM_KINDS.filter(k => !own.includes(k))];
+
 /** Kind ids each secrets operation may uncover (one pick per success). */
 export const SECRET_KINDS = {
-  "minor-secrets": ["allies", "physical-assets", "resource-assets", "minor-trade"],
-  "major-secrets": ["army-units", "custom-assets", "domain-mods", "trade"],
-  "vital-secrets": ["fortifications", "rulers", "major-trade"],
+  "minor-secrets": withItemKinds(["allies", "physical-assets", "resource-assets", "minor-trade"]),
+  "major-secrets": withItemKinds(["army-units", "custom-assets", "domain-mods", "trade"]),
+  "vital-secrets": withItemKinds(["fortifications", "rulers", "major-trade"]),
 };
 
 /**
@@ -285,7 +292,7 @@ function snapshotItem(item, target) {
 function snapshotSummary(snap = {}) {
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const pill = (o, sign) => STAT_ORDER.filter(k => o?.[k]).map(k => `${cap(k)} ${sign === "-" ? "−" : (o[k] > 0 ? "+" : "−")}${Math.abs(o[k])}`);
-  const bits = [cap(snap.unitType ?? snap.assetType ?? "")];
+  const bits = [cap(snap.unitType ?? (snap.assetType === "mebhaigl" ? "Mebhaighl source" : snap.assetType) ?? "")];
   if (snap.level !== undefined) bits.push(`Level ${snap.level}`);
   if (snap.province) bits.push(snap.province);
   const stats = pill(snap.stats), upk = pill(snap.upkeep, "-");
@@ -341,13 +348,16 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
     const knownIds = new Set(known.map(x => x.itemId));
     const poolFor = action => {
       const pool = [];
+      const listTier = SECRET_TIERS[action].tier;
       for (const kind of SECRET_KINDS[action]) {
         const rule = KIND_DEFS[kind].pick;
         if (rule) {
           for (const i of target.items) {
             const d = i.system;
             if (d.assetType !== rule.assetType || knownIds.has(i.id)) continue;
+            if (d.secrecy !== listTier) continue;              // only items labelled with this list's secrecy can turn up on it
             if (rule.unitTypes && !rule.unitTypes.includes(d.unitType)) continue;
+            if (rule.minLevel && (d.level ?? 0) < rule.minLevel) continue;
             if (rule.assetType !== "resource" && !d.buildState?.active) continue;
             if (provinceId && d.provinceId !== provinceId) continue;
             pool.push({ kind, item: i });
@@ -589,6 +599,8 @@ export async function createObstacle({ sourceId, opId, variant, buildingId = "",
 }
 
 /** Operations that aim at one of the target's units / buildings, and which kind of discovered item fits. */
+/** The unit operations aim at fighting forces; discovered agents (spies, bodyguards …) are not "enemy units". */
+const FIGHTING_UNITS = ["army", "garrison"];
 const TARGET_ITEM_TYPES = { "sap-morale": ["unit"], "desertion": ["unit"], "switch-side": ["unit"], "sabotage-bldg": ["asset"] };
 
 /**
@@ -600,7 +612,8 @@ export function discoveredTargets(source, targetId, actionKey, provinceId = "") 
   return (source.system.intrigue?.secrets ?? [])
     .filter(x => x.targetActor === targetId && x.itemId && !x.snapshot?.destroyed
       && (!provinceId || x.targetProvince === provinceId)
-      && (!types || types.includes(x.snapshot?.assetType)))
+      && (!types || types.includes(x.snapshot?.assetType))
+      && (!types?.includes("unit") || FIGHTING_UNITS.includes(x.snapshot?.unitType ?? "army")))
     .map(x => ({ id: x.itemId, name: x.name, summary: snapshotSummary(x.snapshot) }));
 }
 

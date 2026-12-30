@@ -1,7 +1,7 @@
 // scripts/sheets/AssetSheet.js
 
 import { findJournal } from "../helpers.js";
-import { TERRAIN_TYPES, ASSET_TYPES, SECRECY_LEVELS, MEBHAIGL_MAX_LEVEL, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL } from "../models/AssetItem.js";
+import { TERRAIN_TYPES, ASSET_TYPES, SECRECY_LEVELS, MEBHAIGL_MAX_LEVEL, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL, defaultSecrecy } from "../models/AssetItem.js";
 
 const { ItemSheetV2 }               = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -27,6 +27,16 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if (data.system !== undefined) delete data.system.isAgent;
     // The journal field only displays the journal's name; the id is set by dropping or clearing, never by the form
     if (data.system !== undefined) delete data.system.journalId;
+
+    // Changing the asset or unit type moves the Secrecy label to the new type's default, unless the label was set by hand
+    // (it still is the old type's default) or is changed in this same edit
+    if (data.system !== undefined) {
+      const cur  = this.item.system;
+      const next = { assetType: data.system.assetType ?? cur.assetType, unitType: data.system.unitType ?? cur.unitType };
+      const typeChanged  = next.assetType !== cur.assetType || (next.assetType === "unit" && (next.unitType ?? "army") !== (cur.unitType ?? "army"));
+      const labelChanged = data.system.secrecy !== undefined && data.system.secrecy !== cur.secrecy;
+      if (typeChanged && !labelChanged && cur.secrecy === defaultSecrecy(cur)) data.system.secrecy = defaultSecrecy(next);
+    }
 
     // A Mebhaighl source never exceeds the magic its province has left
     if (this.item.system.assetType === "mebhaigl" && data.system?.level !== undefined) {

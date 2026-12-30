@@ -98,16 +98,24 @@ export function unitFeatureInfo(system, garrisoned = false) {
 /** Army unit level (0–4) by experience */
 export const EXP_LEVEL = { levy: 0, regular: 1, veteran: 2, elite: 3, superElite: 4 };
 
+/**
+ * The Secrecy label an item starts with: how deep an espionage operation has to dig to uncover it. Buildings, resources and
+ * most units are minor; armies and bodyguards major; spies, assassins and Mebhaighl sources vital. It is only a starting
+ * point: the label is a setting of every item and can be changed on its sheet.
+ */
+export function defaultSecrecy(system) {
+  if (system.assetType === "mebhaigl") return "vital";
+  if (system.assetType !== "unit") return "minor";
+  return { army: "major", bodyguard: "major", spy: "vital", assassin: "vital" }[system.unitType ?? "army"] ?? "minor";
+}
+
 export class AssetItemData extends foundry.abstract.TypeDataModel {
   /** Obstacles used to have a "score"; it is a level now. */
   static migrateData(source) {
     if (source.obstacleScore !== undefined && source.obstacleLevel === undefined) source.obstacleLevel = source.obstacleScore;
     delete source.obstacleScore;
-    // Items from before secrecy existed: forces and Mebhaighl sources are major secrets, the rest minor
-    if (source.secrecy === undefined) {
-      const major = source.assetType === "mebhaigl" || (source.assetType === "unit" && (source.unitType ?? "army") === "army");
-      source.secrecy = major ? "major" : "minor";
-    }
+    // Items without a Secrecy label (older ones, or new ones) start with the default of their type
+    if (source.secrecy === undefined) source.secrecy = defaultSecrecy(source);
     // Army units created before levels existed get theirs from experience
     if (source.level === undefined && source.assetType === "unit" && (source.unitType ?? "army") === "army")
       source.level = EXP_LEVEL[source.experience ?? "regular"] ?? 1;

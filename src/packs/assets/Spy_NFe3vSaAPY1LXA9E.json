@@ -53,7 +53,7 @@
     "tier": 1,
     "experience": "regular",
     "raceMatch": false,
-    "secrecy": "minor",
+    "secrecy": "vital",
     "obstacleType": "",
     "setback": 0,
     "resolveTurn": 0,
