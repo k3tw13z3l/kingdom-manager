@@ -173,12 +173,12 @@
       </div>
       <div class="km-rc-info">
         <span class="km-rc-name">{{name}}</span>
-        <span class="km-rc-class">{{#if raceLabel}}{{raceLabel}} · {{/if}}{{rulerClass}} · {{rankLabel}} · Prof +{{profBonus}}</span>
+        <span class="km-rc-class">{{#if raceLabel}}{{raceLabel}} · {{/if}}{{rulerClass}} · {{rankLabel}}</span>
         <div class="km-rc-tags">
-          {{#if hasMil}}<span class="km-prof-tag km-pt-mil">Military</span>{{/if}}
-          {{#if hasWea}}<span class="km-prof-tag km-pt-wea">Wealth</span>{{/if}}
-          {{#if hasSoc}}<span class="km-prof-tag km-pt-soc">Social</span>{{/if}}
-          {{#if hasMag}}<span class="km-prof-tag km-pt-mag">Magic</span>{{/if}}
+          {{#if hasMil}}<span class="km-prof-tag km-pt-mil" title="Proficiency bonus on Military checks">Military +{{profBonus}}</span>{{/if}}
+          {{#if hasWea}}<span class="km-prof-tag km-pt-wea" title="Proficiency bonus on Wealth checks">Wealth +{{profBonus}}</span>{{/if}}
+          {{#if hasSoc}}<span class="km-prof-tag km-pt-soc" title="Proficiency bonus on Social checks">Social +{{profBonus}}</span>{{/if}}
+          {{#if hasMag}}<span class="km-prof-tag km-pt-mag" title="Proficiency bonus on Magic checks">Magic +{{profBonus}}</span>{{/if}}
           {{#if noneProf}}<span class="km-prof-tag km-pt-none">No profs</span>{{/if}}
         </div>
         <div class="km-rc-bottom">
