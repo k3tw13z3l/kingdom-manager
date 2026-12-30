@@ -619,6 +619,11 @@
 .km-form-row { display: flex; align-items: center; gap: 10px; }
 .km-form-row label { font-size: 12px; color: var(--km-text-secondary); min-width: 80px; flex-shrink: 0; }
 .km-form-row input, .km-form-row select { flex: 1; color: var(--km-text); }
+/* A select never collapses to just its arrow, and a hint beside one drops to its own line under the control
+   (otherwise a long hint takes all the row's width and squeezes the select to nothing). */
+.km-form-row select { flex: 1 1 140px; min-width: 140px; }
+.km-form-row:has(> select) { flex-wrap: wrap; }
+.km-form-row:has(> select) > .km-stat-hint { flex: 1 1 100%; margin-left: 90px; }
 .km-form-row button { flex-shrink: 0; }
 .km-input-sm { width: 60px !important; flex: none !important; text-align: center; }
 .km-asset-dev-slots { margin-top: 6px; }
