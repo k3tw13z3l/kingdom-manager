@@ -1031,7 +1031,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         <select name="targetActor"><option value="">— other / manual —</option>${targets.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></div>
       <div class="form-group" id="km-prov-row"><label>Target province</label>
         <select name="targetProvince"><option value="">— whole domain —</option></select></div>
-      <div class="form-group"><label>Relevant stat (adds the target's bonus to the DC)</label>
+      <div class="form-group" id="km-stat-row"><label>Relevant stat (adds the target's bonus to the DC)</label>
         <select name="stat"><option value="none">None</option><option value="military">Military</option><option value="wealth">Wealth</option><option value="social">Social</option><option value="magic">Magic</option></select></div>
       <div class="form-group"><label>Target (discovered units / assets)</label>
         <select name="targetItem"><option value="">— none / other —</option></select></div>
@@ -1054,7 +1054,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const hint = el.querySelector("#km-int-hint");
         const update = () => {
           const a = intrigueAction(sel.value);
-          hint.textContent = a ? `${a.hint} (of the target). Agent type: ${a.agentTypes.join(" / ")}. ${a.effect}` : "";
+          hint.textContent = a ? `${a.hint} (of the target).${a.dcNote ? ` ${a.dcNote}` : ""} Agent type: ${a.agentTypes.join(" / ")}. ${a.effect}` : "";
         };
         sel.addEventListener("change", update); update();
         const q = n => el.querySelector(`[name=${n}]`);
@@ -1103,8 +1103,14 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         q("targetActor").addEventListener("change", () => { fillProvinces(); fromTarget(); });
         for (const n of ["targetProvince", "stat", "agentId", "targetItem"]) q(n).addEventListener("change", fromTarget);
         // Each operation suggests the stat its rules name (e.g. crime spree → Wealth); it can be overridden
-        sel.addEventListener("change", () => { fillProvinces(); q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none"; fromTarget(); });
-        q("stat").value = intrigueAction(sel.value)?.defaultStat ?? "none";
+        // The secrets operations and rescout have no stat choice (their DC has no stat term); the others keep their default stat
+        const syncStat = () => {
+          const act = intrigueAction(sel.value);
+          q("stat").value = act?.defaultStat ?? "none";
+          el.querySelector("#km-stat-row").style.display = act?.noStat ? "none" : "";
+        };
+        sel.addEventListener("change", () => { fillProvinces(); syncStat(); fromTarget(); });
+        syncStat();
         fillProvinces();
         refreshAgents();
         base.addEventListener("input", () => { brk.textContent = ""; calc(); });

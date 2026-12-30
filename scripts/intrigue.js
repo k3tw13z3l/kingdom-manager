@@ -6,21 +6,24 @@ export const INTRIGUE_CATEGORIES = {
   diplomacy: { label: "Diplomacy", icon: "fas fa-handshake" },
 };
 
+/** Shown with the DC hint of the secrets operations (how the unit terms are counted). */
+const SECRET_DC_NOTE = "Garrison units = all its garrison units plus its army units housed in a building's unit slots. Whole domain: +1 per unit; a province: each unit there adds its Bonus (at least 1).";
+
 /** scope: "domain" = whole domain only, "province" = a province is required, "either" = player chooses.
  *  hint = how the DC is built (the target domain/province's bonuses, plus enemy assets that influence it); agents = who may attempt it; effect = what a success yields (shown as help text) */
 export const INTRIGUE_ACTIONS = [
-  { key: "minor-secrets", scope: "either", agentTypes: ["spy", "diplomat", "merchant"], defaultStat: "none", terms: [],  cat: "espionage", label: "Minor secrets (domain/province)", agents: "Spy",
-    hint: "DC +0",
-    effect: "One of: embassies/treaties/allies (Diplomat) · list 2+spy bonus unknown physical assets · list 2+spy bonus unknown resource assets (Merchant, Diplomat) · minor trade secret +1 treasury (Merchant, Diplomat)" },
-  { key: "rescout", scope: "either",        cat: "espionage", agentTypes: ["spy"], defaultStat: "none", terms: [], label: "Rescout (refresh known intel)", agents: "Spy",
+  { key: "minor-secrets", scope: "either", agentTypes: ["spy", "diplomat", "merchant"], defaultStat: "none", noStat: true, terms: [],  cat: "espionage", label: "Minor secrets (domain/province)", agents: "Spy",
+    hint: "DC 12 + domain Social + garrison units + counter-agent units − atrocity", dcNote: SECRET_DC_NOTE,
+    effect: "One of (random): embassies/treaties/allies (Diplomat) · list 2+spy bonus unknown physical assets · list 2+spy bonus unknown resource assets (Merchant, Diplomat) · minor trade secret +1 treasury (Merchant, Diplomat) · nothing discovered (can come up more than once)" },
+  { key: "rescout", scope: "either",        cat: "espionage", agentTypes: ["spy"], defaultStat: "none", noStat: true, terms: [], label: "Rescout (refresh known intel)", agents: "Spy",
     hint: "DC +0",
     effect: "Success refreshes up to 2+spy bonus of the items you already know about in the target (oldest first)" },
-  { key: "major-secrets", scope: "either", agentTypes: ["spy"], defaultStat: "military", terms: [],  cat: "espionage", label: "Major secrets (domain/province)", agents: "Spy",
-    hint: "DC + relevant Mi/We/So/Ma domain/province bonus",
-    effect: "One of: list 2+spy bonus army units · list 2+spy bonus custom assets / Mebhaighl sources · domain modifiers · trade secret +1d4 treasury" },
-  { key: "vital-secrets", scope: "either", agentTypes: ["spy"], defaultStat: "military", terms: [],  cat: "espionage", label: "Vital secrets (domain/province)", agents: "Spy",
-    hint: "As major secrets, with disadvantage",
-    effect: "One of: secret ways into fortifications (reduces fortification effectiveness in warfare) · level and magic items of rulers · major trade secret +1d6 treasury" },
+  { key: "major-secrets", scope: "either", agentTypes: ["spy"], defaultStat: "none", noStat: true, terms: [],  cat: "espionage", label: "Major secrets (domain/province)", agents: "Spy",
+    hint: "DC 14 + domain Social + garrison units + counter-agent units − atrocity", dcNote: SECRET_DC_NOTE,
+    effect: "One of (random): list 2+spy bonus army units · list 2+spy bonus custom assets / Mebhaighl sources · domain modifiers · major trade secret +1d4 treasury · a minor secret (rolled on the minor list)" },
+  { key: "vital-secrets", scope: "either", agentTypes: ["spy"], defaultStat: "none", noStat: true, terms: [],  cat: "espionage", label: "Vital secrets (domain/province)", agents: "Spy",
+    hint: "DC 14 + domain Social + garrison units + counter-agent units − atrocity", dcNote: `${SECRET_DC_NOTE} Rolled with disadvantage.`,
+    effect: "One of (random): secret ways into fortifications (reduces fortification effectiveness in warfare) · level and magic items of rulers · vital trade secret +2+1d4 treasury · a major secret (rolled on the major list)" },
 
   { key: "sap-morale", scope: "province", agentTypes: ["spy"], defaultStat: "military", terms: [],     cat: "sabotage", label: "Sap morale (enemy unit)", agents: "Spy, Assassin",
     hint: "DC + Province Military bonus", effect: "-2 on the unit's morale checks" },
@@ -82,10 +85,50 @@ function provinceBonus(prov, stat) {
  * plus the action's stat terms. `stat` is the player's choice for actions with a "relevant" stat.
  * If the target has a unit of the same type as the acting agent (a counter-agent), the best such unit's
  * feature bonus is added; for a province target only units stationed in that province count.
+ * The secrets operations (minor/major/vital) use `SECRET_BASE_DC` and the unit rules below instead; they have no stat term.
  * Returns { total, parts: [[label, value], ...] }.
  */
 /** Sum of the absolute values of a stats/upkeep object (null entries count as 0). */
 const sumAbs = o => Object.values(o ?? {}).reduce((n, v) => n + Math.abs(Number(v) || 0), 0);
+
+/** Base DC of the secrets operations. They have no stat choice: base + domain Social + garrison and counter-agent units − atrocity. */
+export const SECRET_BASE_DC = { "minor-secrets": 12, "major-secrets": 14, "vital-secrets": 14 };
+
+/** The unit types that count as the target's garrison: garrison units always, army units once housed in a building. */
+const GARRISON_TYPES = ["army", "garrison"];
+
+/** A unit's own whereabouts: stationed in the province, or located by its name (the free-text location). */
+const stationedIn = (d, prov) => d.provinceId === prov.id || (d.location ?? "").trim().toLowerCase() === prov.name?.trim().toLowerCase();
+
+/** Active units of `actor` of the given types; for a province target only those present there. */
+function unitsIn(actor, prov, types) {
+  return actor.items.filter(i => {
+    const d = i.system;
+    return d.assetType === "unit" && d.buildState?.active && types.includes(d.unitType) && (!prov || stationedIn(d, prov));
+  });
+}
+
+/**
+ * The target's units that make secrets harder to get at: all its active units of type garrison, housed or not, plus its
+ * army units that are housed in a building's unit slots (`state.garrisonedUnitMap`) — an army in the field does not count.
+ * For a province target a unit counts when it is stationed there, or housed in a building that stands there.
+ */
+function garrisonUnits(actor, state, prov) {
+  return actor.items.filter(i => {
+    const d = i.system;
+    if (d.assetType !== "unit" || !d.buildState?.active || !GARRISON_TYPES.includes(d.unitType)) return false;
+    const housed = state.garrisonedUnitIds.has(i.id);
+    if (d.unitType === "army" && !housed) return false;
+    if (!prov) return true;
+    return stationedIn(d, prov) || (housed && actor.items.get(state.garrisonedUnitMap.get(i.id)?.assetId)?.system.provinceId === prov.id);
+  });
+}
+
+/** DC part for a set of units: +1 each for a whole-domain target; for a province the units' Bonus added up, each counting at least 1. */
+function unitsPart(label, units, prov) {
+  const n = prov ? units.reduce((t, u) => t + Math.max(1, u.system.unitFeatureBonus ?? 0), 0) : units.length;
+  return [`${label} (${units.length}${prov ? ` in ${prov.name}` : ""})`, n];
+}
 
 export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType = null, stateCache = null, targetItemId = "") {
   const action = intrigueAction(actionKey);
@@ -99,7 +142,12 @@ export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType 
   // Sabotaging a chosen building: DC = 12 + everything it contributes and costs (stats, upkeep) + its level
   const bldg = (actionKey === "sabotage-bldg" && targetItemId) ? actor.items.get(targetItemId) : null;
   const sabotage = bldg?.system.assetType === "asset" ? bldg : null;
-  const parts = sabotage
+  const secretBase = SECRET_BASE_DC[actionKey];
+  const parts = secretBase !== undefined
+    ? [["Base", secretBase], ["domain Social", state.buildBonus.social ?? 0],
+       ...[unitsPart("Garrison units", garrisonUnits(actor, state, prov), prov)].filter(([, n]) => n),
+       ...(agentType ? [unitsPart(`Counter-${agentType}s`, unitsIn(actor, prov, [agentType]), prov)].filter(([, n]) => n) : [])]
+    : sabotage
     ? [["Base", 12], [`${sabotage.name} contribution`, sumAbs(sabotage.system.stats)], [`${sabotage.name} upkeep`, sumAbs(sabotage.system.upkeep)],
        [`${sabotage.name} level`, sabotage.system.level ?? 1]]
     : actionKey === "sabotage-bldg" ? [["Base", 12]]   // no Social bonus; the building's own weight is added once one is chosen
@@ -108,21 +156,15 @@ export function computeIntrigueDC(actionKey, actor, provinceId, stat, agentType 
   if (pen) parts.push(["Atrocity", -pen]);
 
   // The chosen relevant stat applies to every operation: the province's bonus if a province is targeted, else the domain's.
-  const extra = (stat && stat !== "none" && !sabotage) ? [{ scope: "auto", stat }] : [];
+  const extra = (stat && stat !== "none" && !sabotage && secretBase === undefined) ? [{ scope: "auto", stat }] : [];
   for (const t of [...extra, ...(action?.terms ?? [])]) {
     const st    = t.stat;
     const scope = t.scope === "auto" ? (prov ? "province" : "domain") : t.scope;
     if (scope === "province" && !prov) { parts.push([`${STAT_NAMES[st]} (select a province)`, 0]); continue; }
     parts.push([`${scope === "province" ? prov.name : "domain"} ${STAT_NAMES[st]}`, bonus(scope, st)]);
   }
-  if (agentType) {
-    const provName = prov?.name?.trim().toLowerCase();
-    const counters = actor.items.filter(i => {
-      const d = i.system;
-      if (d.assetType !== "unit" || !d.buildState?.active || d.unitType !== agentType) return false;
-      if (!prov) return true;
-      return d.provinceId === prov.id || (d.location ?? "").trim().toLowerCase() === provName;
-    });
+  if (agentType && secretBase === undefined) {
+    const counters = unitsIn(actor, prov, [agentType]);
     const best = counters.reduce((b, u) => (!b || (u.system.unitFeatureBonus ?? 0) > (b.system.unitFeatureBonus ?? 0)) ? u : b, null);
     if (best) parts.push([`${best.name} (counter-${agentType})`, best.system.unitFeatureBonus ?? 0]);
   }
@@ -174,19 +216,21 @@ function kingdomProvincesAll(actor) {
 /**
  * Everything a successful espionage operation can uncover. Entries are stored by id, so labels can change freely.
  * `pick` = reveal random not-yet-known items of the target (assetType / unitTypes) instead of free text.
+ * `treasury` = a roll formula: the treasury the spying kingdom gains when it uncovers this (trade secrets).
+ * The ids "trade" and "major-trade" are the major and vital trade secrets; they are kept as stored.
  */
 const KIND_DEFS = {
   allies:           { label: "Embassies, treaties & allies" },
   "physical-assets": { label: "Unknown physical assets", noun: "physical assets", pick: { assetType: "asset" } },
   "resource-assets": { label: "Unknown resource assets", noun: "resource assets", pick: { assetType: "resource" } },
-  "minor-trade":     { label: "Minor trade secret" },
+  "minor-trade":     { label: "Minor trade secret", treasury: "1" },
   "army-units":      { label: "Army units",             noun: "army units",      pick: { assetType: "unit", unitTypes: ["army", "garrison"] } },
   "custom-assets":   { label: "Custom assets / Mebhaighl sources" },
   "domain-mods":     { label: "Domain modifiers" },
-  "trade":           { label: "Trade secret" },
+  "trade":           { label: "Major trade secret", treasury: "1d4" },
   "fortifications":  { label: "Secret ways into fortifications" },
   "rulers":          { label: "Ruler level & magic items" },
-  "major-trade":     { label: "Major trade secret" },
+  "major-trade":     { label: "Vital trade secret", treasury: "2+1d4" },
 };
 
 /** Kind ids each secrets operation may uncover (one pick per success). */
@@ -196,9 +240,31 @@ export const SECRET_KINDS = {
   "vital-secrets": ["fortifications", "rulers", "major-trade"],
 };
 
+/**
+ * How the secrets operations chain: `nothing` = the list also holds a "nothing discovered" entry that is never used
+ * up (it can come up any number of times); `below` = an extra entry that is rolled on that lower list, its result
+ * noted with the lower tier. Minor has no lower list; vital rolls a major secret, which may itself roll a minor one.
+ */
+const SECRET_TIERS = {
+  "minor-secrets": { tier: "minor", nothing: true },
+  "major-secrets": { tier: "major", below: "minor-secrets" },
+  "vital-secrets": { tier: "vital", below: "major-secrets" },
+};
+
 /** Display label for a stored kind — falls back to the raw text for entries saved before kinds had ids. */
 function kindLabel(kind) {
   return KIND_DEFS[kind]?.label ?? kind;
+}
+
+/** "minor secret" when a higher operation rolled this on a lower list (unless the kind's own label already says so). */
+function tierNote(x) {
+  return x.tier && !kindLabel(x.kind).toLowerCase().includes(x.tier) ? `${x.tier} secret` : "";
+}
+
+/** A secret's label: its kind, plus the tier note. */
+function secretLabel(x) {
+  const note = tierNote(x);
+  return note ? `${kindLabel(x.kind)} (${note})` : kindLabel(x.kind);
 }
 
 const STAT_ORDER = ["military", "wealth", "social", "magic"];
@@ -264,46 +330,78 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
   const when   = source.system.turn.label || `T${turn}`;   // the calendar date shown in the turn log
   const secrets = foundry.utils.deepClone(source.system.intrigue.secrets ?? []);
   const known = secrets.filter(x => x.targetActor === target.id && x.itemId);
-  const before = secrets.length;
+  const tag = `[T${turn}${source.system.turn.label ? `|${source.system.turn.label}` : ""}]`;
+  const lines = [];                                         // the source's log lines, in the order things were found
   const refreshed = [];
-  let added = 0, updated = 0;
+  let added = 0, updated = 0, gained = 0, nothings = 0;    // gained = treasury from trade secrets
 
   if (mode === "discover") {
     // One random list per operation: every not-yet-known item, relation or secret slot the operation can reveal.
     // The GM client draws from it, so players never see the candidates (or choose what they find).
-    const knownIds   = new Set(known.map(x => x.itemId));
-    const candidates = [];
-    for (const kind of SECRET_KINDS[op.action]) {
-      const rule = KIND_DEFS[kind].pick;
-      if (rule) {
-        for (const i of target.items) {
-          const d = i.system;
-          if (d.assetType !== rule.assetType || knownIds.has(i.id)) continue;
-          if (rule.unitTypes && !rule.unitTypes.includes(d.unitType)) continue;
-          if (rule.assetType !== "resource" && !d.buildState?.active) continue;
-          if (provinceId && d.provinceId !== provinceId) continue;
-          candidates.push({ kind, item: i });
+    const knownIds = new Set(known.map(x => x.itemId));
+    const poolFor = action => {
+      const pool = [];
+      for (const kind of SECRET_KINDS[action]) {
+        const rule = KIND_DEFS[kind].pick;
+        if (rule) {
+          for (const i of target.items) {
+            const d = i.system;
+            if (d.assetType !== rule.assetType || knownIds.has(i.id)) continue;
+            if (rule.unitTypes && !rule.unitTypes.includes(d.unitType)) continue;
+            if (rule.assetType !== "resource" && !d.buildState?.active) continue;
+            if (provinceId && d.provinceId !== provinceId) continue;
+            pool.push({ kind, item: i });
+          }
+        } else {
+          pool.push({ kind, written: true });                 // relationships, allies, rulers, trade …: the GM writes it
         }
-      } else {
-        candidates.push({ kind, written: true });                   // relationships, allies, rulers, trade …: the GM writes it
       }
-    }
-    const take = Math.min(count, candidates.length);
-    for (let i = 0; i < take; i++) {                       // partial Fisher–Yates: only shuffle what is taken
-      const j = i + Math.floor(Math.random() * (candidates.length - i));
-      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-      const c = candidates[i];
-      const base = { id: foundry.utils.randomID(), targetActor: target.id, kind: c.kind, agent: op.agent ?? "", learnedAt: turn, turn: when };
+      if (SECRET_TIERS[action].below) pool.push({ below: SECRET_TIERS[action].below });
+      return pool;
+    };
+
+    // Record one uncovered entry. `tier` = the lower list it was rolled on ("" when it came from the operation's own list).
+    // Returns false when the GM declines to write it.
+    const uncover = async (c, tier) => {
+      const base = { id: foundry.utils.randomID(), targetActor: target.id, kind: c.kind, tier, agent: op.agent ?? "", learnedAt: turn, turn: when };
+      let secret;
       if (c.item) {
-        secrets.push({ ...base, targetProvince: c.item.system.provinceId ?? "", text: "", itemId: c.item.id, name: c.item.name, snapshot: snapshotItem(c.item, target) });
+        secret = { ...base, targetProvince: c.item.system.provinceId ?? "", text: "", itemId: c.item.id, name: c.item.name, snapshot: snapshotItem(c.item, target) };
       } else {
-        const text = await askGMToWrite(`${KIND_DEFS[c.kind].label} — ${target.name}`, op.target, writeHints(c.kind, target));
-        if (text === null) return;                          // the GM declined: nothing is paid out, the operation can be redone
-        if (text) secrets.push({ ...base, targetProvince: provinceId, text, itemId: "", name: "", snapshot: {} });
-        else continue;
+        // A trade secret also pays the spying kingdom: rolled here so the GM sees the amount while writing
+        const formula  = KIND_DEFS[c.kind].treasury;
+        const treasury = formula ? (await new Roll(formula).evaluate()).total : 0;
+        const payout   = treasury ? `${signed(treasury)} treasury${formula.includes("d") ? ` (${formula})` : ""}` : "";
+        const text = await askGMToWrite(`${secretLabel({ kind: c.kind, tier })} — ${target.name}`, op.target, writeHints(c.kind, target), payout);
+        if (text === null) return false;                    // the GM declined: nothing is paid out, the operation can be redone
+        if (!text && !treasury) return true;                // no text and nothing to pay: nothing was learned
+        secret = { ...base, targetProvince: provinceId, text, itemId: "", name: "", snapshot: {}, treasury };
+        gained += treasury;
       }
+      secrets.push(secret);
+      lines.push(`${tag} Secret uncovered in ${target.name}: ${secretLine(secret)}`);
       added++;
-    }
+      return true;
+    };
+
+    // Draw one entry from `pool`, the list of `action`. "Nothing discovered" is never used up; a `below` entry is rolled
+    // on the lower list, and what it yields is noted as that tier's secret.
+    const draw = async (action, pool, tier) => {
+      const total = pool.length + (SECRET_TIERS[action].nothing ? 1 : 0);
+      if (!total) return true;
+      const j = Math.floor(Math.random() * total);
+      if (j >= pool.length) {
+        nothings++;
+        lines.push(`${tag} Nothing discovered in ${target.name}${tier ? ` (${tier} secret)` : ""}`);
+        return true;
+      }
+      const [c] = pool.splice(j, 1);
+      if (c.below) return draw(c.below, poolFor(c.below), SECRET_TIERS[c.below].tier);
+      return uncover(c, tier);
+    };
+
+    const pool = poolFor(op.action);
+    for (let n = 0; n < count; n++) if (!(await draw(op.action, pool, ""))) return;
   } else {
     const scope = known.filter(x => !provinceId || x.targetProvince === provinceId)
       .sort((a, b) => (a.learnedAt ?? 0) - (b.learnedAt ?? 0)).slice(0, count);
@@ -322,15 +420,15 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
   const ops = foundry.utils.deepClone(source.system.intrigue.ops);
   ops.find(o => o.id === opId).revealed = true;
   // The source's log says what came out of it (secrets stay visible to the source only)
-  const tag = `[T${turn}${source.system.turn.label ? `|${source.system.turn.label}` : ""}]`;
-  const logLines = mode === "discover"
-    ? secrets.slice(before).map(x => `${tag} Secret uncovered in ${target.name}: ${secretLine(x)}`)
+  const logLines = mode === "discover" ? lines
     : refreshed.length ? [`${tag} Rescouted ${target.name}: ${refreshed.join(", ")}`] : [];
   await source.update({ "system.intrigue.secrets": secrets, "system.intrigue.ops": ops,
+    ...(gained ? { "system.treasury": (source.system.treasury ?? 0) + gained } : {}),
     ...(logLines.length ? { "system.turn.log": [...(source.system.turn.log ?? []), ...logLines] } : {}) });
 
   const text = mode === "discover"
-    ? (added ? `Your agents uncovered ${added} secret${added > 1 ? "s" : ""} of ${target.name}.` : `Nothing new to uncover in ${target.name}.`)
+    ? (added ? `Your agents uncovered ${added} secret${added > 1 ? "s" : ""} of ${target.name}${gained ? ` (${signed(gained)} treasury)` : ""}.${nothings ? ` Nothing discovered ${nothings > 1 ? `${nothings} times` : "once"}.` : ""}`
+        : nothings ? `Your agents discovered nothing in ${target.name}.` : `Nothing new to uncover in ${target.name}.`)
     : (updated ? `Rescouted ${updated} known item${updated > 1 ? "s" : ""} of ${target.name}.` : `Nothing known of ${target.name} to rescout yet.`);
   if (user.id === game.userId) ui.notifications.info(text);
   else game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
@@ -350,19 +448,29 @@ function writeHints(kind, target) {
   return "";
 }
 
-/** One-line description of a discovered secret, for the turn log. */
-function secretLine(x) {
-  return x.itemId ? `${x.name} (${kindLabel(x.kind)}) — ${snapshotSummary(x.snapshot)}` : `${kindLabel(x.kind)}: ${x.text}`;
+/** "+3" / "−2" — an explicit sign for adjustments. */
+function signed(n) {
+  return n < 0 ? `−${-n}` : `+${n}`;
 }
 
-/** The GM writes a secret that has no stored data behind it. Resolves to the text, "" for none, or null if the GM cancels. */
-async function askGMToWrite(title, context, hint = "") {
+/** One-line description of a discovered secret, for the turn log; a trade secret's treasury gain is part of it. */
+function secretLine(x) {
+  const what = x.itemId ? `${x.name} (${kindLabel(x.kind)}${tierNote(x) ? `, ${tierNote(x)}` : ""}) — ${snapshotSummary(x.snapshot)}` : (x.text ? `${secretLabel(x)}: ${x.text}` : secretLabel(x));
+  return x.treasury ? `${what} · ${signed(x.treasury)} treasury` : what;
+}
+
+/**
+ * The GM writes a secret that has no stored data behind it. Resolves to the text, "" for none, or null if the GM cancels.
+ * `payout` (e.g. "+3 treasury (1d4)") is what uncovering it also pays; the text is then optional.
+ */
+async function askGMToWrite(title, context, hint = "", payout = "") {
   const esc = foundry.utils.escapeHTML ?? (t => t);
   const res = await foundry.applications.api.DialogV2.prompt({
     window: { title: `Reveal: ${title}` },
     content: `<p style="font-size:12px;">${esc(context ?? "")}</p>
       ${hint ? `<p class="hint" style="font-size:11px;">${esc(hint)}</p>` : ""}
-      <div class="form-group"><label>What do the agents uncover?</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
+      ${payout ? `<p style="font-size:12px;"><i class="fas fa-coins" aria-hidden="true"></i> Pays <strong>${esc(payout)}</strong> to the agents' kingdom.</p>` : ""}
+      <div class="form-group"><label>What do the agents uncover?${payout ? " (optional)" : ""}</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
     ok: { label: "Reveal", callback: (e, btn) => btn.form.elements.text.value.trim() },
     rejectClose: false,
   });
@@ -385,8 +493,8 @@ export function buildSecretGroups(items, { showDomain = true, canRemove = false 
     const domain = domains.get(domainName) ?? domains.set(domainName, new Map()).get(domainName);
     const rows = domain.get(provName) ?? domain.set(provName, []).get(provName);
     rows.push({
-      id: x.id, title: x.name || kindLabel(x.kind), kind: x.name ? kindLabel(x.kind) : "",
-      detail: x.itemId ? snapshotSummary(x.snapshot) : x.text,
+      id: x.id, title: x.name || secretLabel(x), kind: x.name ? secretLabel(x) : "",
+      detail: [x.itemId ? snapshotSummary(x.snapshot) : x.text, x.treasury ? `${signed(x.treasury)} treasury` : ""].filter(Boolean).join(" · "),
       asOf: x.turn || `T${x.learnedAt}`, order: x.learnedAt ?? 0,
       agent: x.agent ?? "", from: source?.name ?? "", canRemove,
     });

@@ -62,6 +62,8 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           itemId:         new fields.StringField({ initial: "" }),    // the target's item this entry points at (empty for free-text secrets)
           name:           new fields.StringField({ initial: "" }),    // name as learned
           snapshot:       new fields.ObjectField({ initial: {} }),    // values as learned — deliberately not live
+          treasury:       new fields.NumberField({ initial: 0, integer: true }),   // treasury this secret paid (trade secrets)
+          tier:           new fields.StringField({ initial: "" }),    // "minor" / "major" when a higher operation rolled it on that lower list
           learnedAt:      new fields.NumberField({ initial: 0, integer: true }),   // turn number when learned/refreshed
           turn:           new fields.StringField({ initial: "" }),
         })),
