@@ -92,7 +92,7 @@ All operations start from a base and add the target's defences (the **bonus** of
 | Major secrets | 14, otherwise the same |
 | Vital secrets | 14, otherwise the same, rolled with disadvantage |
 | All other operations (rescout, sabotage, diplomacy) | 12 + target's Social bonus (the province's when one is targeted, else the domain's) + its bonus in the operation's stat + the best counter-agent's Bonus − atrocity |
-| Sabotage building | 12 + the building's stats, upkeep and level; to destroy the building rather than hamper it, add 4 yourself with the modifier |
+| Sabotage building | 12 + the building's stats, upkeep and level (the hint adds 4 when the aim is to destroy it; that is entered by hand with the modifier) |
 
 - **Garrison units** are the target's units of type garrison (housed or not) plus its army units that are housed in a building's unit slots; an army in the field does not count. For a whole domain each unit adds 1. For a province, only the units stationed or housed there count, each adding its Bonus (at least 1).
 - **Counter-agents** are the target's units of the same type as your agent, counted in the same way.
@@ -107,13 +107,13 @@ All operations start from a base and add the target's defences (the **bonus** of
 | Espionage | Major secrets | Spy | One random result |
 | Espionage | Vital secrets | Spy | One random result |
 | Espionage | Rescout | Spy | Refreshes up to 2 + the agent's Bonus of the items you already know about, oldest first |
-| Sabotage | Sap morale | Spy | −2 on an enemy unit's morale checks |
-| Sabotage | Desertion | Spy | An enemy unit disbands |
-| Sabotage | Switch side | Spy | An enemy unit switches sides |
+| Sabotage | Sap morale | Spy, Diplomat | −2 on an enemy unit's morale checks |
+| Sabotage | Desertion | Spy, Diplomat | An enemy unit disbands |
+| Sabotage | Switch side | Spy, Diplomat | An enemy unit switches sides |
 | Sabotage | Foment unrest | Spy, Diplomat | A Military (Disorder or Uprising) obstacle, level 1d4 |
 | Sabotage | Organise crime spree | Spy, Magistrate, Merchant | Magistrate: Social (Corruption). Merchant: Wealth (Poverty). Spy: either. Level 1d4 |
 | Sabotage | Spread rumour or scandal | Spy, Diplomat | A Social (Despair) obstacle, level 1d4 |
-| Sabotage | Sabotage building | Spy | An upkeep obstacle on the building, level 1d4, or the building is destroyed |
+| Sabotage | Sabotage building | Spy | A blocking "Upkeep" obstacle on a building you have discovered in that province, level 1d4. Destroying it outright is up to the GM; the module only creates the obstacle |
 | Sabotage | Preach end of the world | Prophet, Sage | Prophet: Social (Despair). Sage: Magic (Ignorance). Level 1d4 |
 | Diplomacy | Influence | Diplomat | Relationship with a kingdom: +2 on a critical success, +1 on a success, −1 on a critical failure |
 | Diplomacy | Broker a trade deal | Diplomat, Merchant | Treasury: +1d4+1 on a critical success, +2 on a success, −1d4 on a critical failure |
