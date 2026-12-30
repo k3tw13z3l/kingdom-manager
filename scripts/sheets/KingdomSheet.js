@@ -501,7 +501,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** Kingdom state, computed once per item change (cache is dropped by the item hooks). */
   _getState() {
-    return this._stateCache ??= this._getState();
+    return this._stateCache ??= this.document.system.computeState(this.document.items.contents);
   }
 
   async _updateActor(updates) {
