@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Disunity",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "obstacle",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": null,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "military",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "The community has turned against itself, with families and factions atomized into hostile, suspicious camps. Both great fortune and great misery can lead to such squabbling, either in the division of a windfall to the community or the remorseless need to claim scarce resources for survival. The various groups cannot trust each other enough to pool their efforts toward something better, and old grudges and slights are preserved as reasons to keep tomorrow as suspicious as today.\n\nSpeakers and leaders are needed to unwind the mutual hostility and inspire the locals with dreams of a better future- one that can only be attained through shared labor. Patience and diplomacy are the strongest tools in attaining a peaceful resolution, but sometimes adventurers can find employment in dealing with the root causes of the disunity. In the absence of some oppressive tyrant or ravaging monstrosity, the locals might have the peace and breathing space to think of something more than their own immediate survival.",
+    "location": "",
+    "skipChecks": false,
+    "obstacleLevel": 3,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 200000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1788008884832,
+    "modifiedTime": 1788008922349,
+    "lastModifiedBy": null
+  },
+  "_id": "cvXLW2xSMo1cVq7e",
+  "_key": "!items!cvXLW2xSMo1cVq7e"
+}

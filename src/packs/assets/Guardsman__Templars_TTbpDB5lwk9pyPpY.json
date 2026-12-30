@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Guardsman, Templars",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "unit",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 0,
+      "wealth": 2,
+      "social": 1,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "garrison",
+    "unitFeatureStat": "military",
+    "unitFeatureBonus": 4,
+    "skipChecks": false,
+    "journalId": "",
+    "description": "This unit is an upgrade of the Vigilant Guardsman and has been trained in the measured techniques of police work and peacekeeping, and can overcome a local Military Obstacle. If a bonus is given, it is added to any Military saving throws the unit may make and the bonus is added to the Espionage DC.\n\nTemplars can only be trained when a (primal) Temple or greater is available in the province.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780679986666,
+    "modifiedTime": 1788766692998,
+    "lastModifiedBy": null
+  },
+  "_id": "TTbpDB5lwk9pyPpY",
+  "_key": "!items!TTbpDB5lwk9pyPpY"
+}

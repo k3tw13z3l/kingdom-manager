@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Angry Dead",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "CEAJmtDEAt9YV0wU",
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "obstacle",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": null,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "military",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "The dead of the ruins are furious. Sometimes these spirits are angry for comprehensible reasons, such as the unburied and unlamented condition of their bodies or the terrible way in which they died. In other cases these angry dead seem to spontaneously erupt from incomprehensible causes and strange tides of evil fortune. Necromancers and other deathworkers are the most common sources of this plague of wrathful corpses.\n\nThese terrible creatures usually require the application of brute martial force to purge them from the ruin. However, some of the more powerful varieties of undead can be immune to ordinary weaponry, forcing aspiring exorcists to field specially-trained and equipped cleansing troops or dispatch elite adventurers to eliminate the dark powers behind the uprising.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "skipChecks": false,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 200000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780348053883,
+    "modifiedTime": 1780348104772,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!CEAJmtDEAt9YV0wU"
+}

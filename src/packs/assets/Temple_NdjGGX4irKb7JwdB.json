@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Temple",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 0,
+      "wealth": 0,
+      "social": 4,
+      "magic": 1
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 2,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 2,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "This dignified and widely-renowned temple or monastry or convent is one of the most powerful in the region, and is led by an Abbot a 9th level Cleric. The patriarch or matriarch is usually willing to serve the ruler with spellcasting services, provided they do not involve personal danger\n\nThis holy man can also fulfill the role of a Great Sage but it will not leave its temple.\n\nCan provided Mebhaighl source 1, to power divine realm spells, depending on the divine power it is dedicated to.",
+    "location": "",
+    "unitType": "army",
+    "skipChecks": false,
+    "upgradeTargetId": "UEq8vhfa4s9h6152",
+    "garrisonAssetId": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1788765539239,
+    "modifiedTime": 1788766026684,
+    "lastModifiedBy": null
+  },
+  "_id": "NdjGGX4irKb7JwdB",
+  "_key": "!items!NdjGGX4irKb7JwdB"
+}

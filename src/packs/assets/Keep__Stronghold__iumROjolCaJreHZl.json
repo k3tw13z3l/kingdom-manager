@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Keep [Stronghold]",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "iumROjolCaJreHZl",
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 3,
+      "wealth": 0,
+      "social": 1,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 2,
+      "social": 0,
+      "magic": 1
+    },
+    "devCost": 0,
+    "unitSlots": 3,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "A small fortified stronghold is build in the province, giving the population in the surrounding area a sense of security. If it's garrisoned it is a fortification in Warfare. It has place for 3 Units.\nThis keep is created by the realm spell 'Stronghold' and cannot be upgraded but also has no development penalty.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "unitType": "army",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "skipChecks": false,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780313528090,
+    "modifiedTime": 1788600263444,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!iumROjolCaJreHZl"
+}

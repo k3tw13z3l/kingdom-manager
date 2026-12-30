@@ -1,0 +1,74 @@
+{
+  "folder": null,
+  "name": "Captured!",
+  "type": "kingdom-manager.asset",
+  "_id": "k8LeVDnUvbl0MWhk",
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "obstacle",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": null,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "military",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "skipChecks": false,
+    "journalId": "",
+    "description": "",
+    "location": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false,
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": ""
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "coreVersion": "14.371",
+    "systemId": "dnd5e",
+    "systemVersion": "6.1.2",
+    "createdTime": 1798541699957,
+    "modifiedTime": 1798557367764,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "_key": "!items!k8LeVDnUvbl0MWhk"
+}

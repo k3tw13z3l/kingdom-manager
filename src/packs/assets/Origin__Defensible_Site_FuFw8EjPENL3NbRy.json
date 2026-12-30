@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Origin: Defensible Site",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "resource",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 2,
+      "wealth": null,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "The original settlers chose this site because it was unusually\ndefensible. A town perched at the edge of some high plateau might\nhave springs of fresh water forced up from the stone, or a riverside\ntown might have the flow wrapping around three sides of the town\nwalls and a boggy marsh guarding the fourth. The locals have\nspent a good deal of time considering the military ramifications of\ntheir location.",
+    "location": "",
+    "unitType": "army",
+    "skipChecks": true,
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "14.371",
+    "systemId": "dnd5e",
+    "systemVersion": "6.1.2",
+    "createdTime": 1780739632370,
+    "modifiedTime": 1798543893697,
+    "lastModifiedBy": null
+  },
+  "_id": "FuFw8EjPENL3NbRy",
+  "_key": "!items!FuFw8EjPENL3NbRy"
+}

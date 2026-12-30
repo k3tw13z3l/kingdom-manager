@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Resource: Medicinal Plants",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 1,
+      "social": null,
+      "magic": 1
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "skipChecks": true,
+    "journalId": "",
+    "description": "Precious few people are rich or lucky enough to be able to call\nupon magical healing, and so medicinal plants and careful herbal\napplications are their only real helps. This site has abundant\ngrowths of medicinal herbs and auspicious flora for those\nknowledgeable of its use. Such plants are sometimes dangerous\nto harvest, however, or attract creatures of sinister or supernatural\nnature that feed on the rare blooms.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 175000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": "Item.cGExcQM5zXtEiE5W",
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780744162131,
+    "modifiedTime": 1781084126316,
+    "lastModifiedBy": null
+  },
+  "_id": "EuLSWDcQrnNq6xxl",
+  "_key": "!items!EuLSWDcQrnNq6xxl"
+}

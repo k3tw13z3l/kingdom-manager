@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Sage, Great",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "unit",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 2,
+      "social": 0,
+      "magic": 1
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "magic",
+    "unitFeatureBonus": 2,
+    "journalId": "",
+    "description": "",
+    "location": "",
+    "unitType": "army",
+    "skipChecks": false,
+    "obstacleLevel": 1,
+    "secrecy": "major",
+    "level": 1,
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1780679247881,
+    "modifiedTime": 1780679284738,
+    "lastModifiedBy": null
+  },
+  "_id": "LlGPUIMZE7zryBIj",
+  "_key": "!items!LlGPUIMZE7zryBIj"
+}

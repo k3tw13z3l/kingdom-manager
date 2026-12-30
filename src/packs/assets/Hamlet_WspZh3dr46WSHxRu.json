@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Hamlet",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 1,
+      "social": 1,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 1,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "A typical hamlet or village is a small, tightly knit rural community defined by self-sufficiency, local trade, and close proximity to the wilds.\nUsually home to anywhere from a few dozen to a few hundred people, it acts as a quiet refuge for travelers and a starting point for adventurers.",
+    "location": "",
+    "obstacleLevel": 1,
+    "obstacleType": "",
+    "unitType": "army",
+    "level": 1,
+    "skipChecks": false,
+    "upgradeTargetId": "toJBTDlI8fOk8P0w",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false,
+    "secrecy": "minor",
+    "setback": 0,
+    "resolveTurn": 0,
+    "subtype": ""
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "14.371",
+    "systemId": "dnd5e",
+    "systemVersion": "6.1.2",
+    "createdTime": 1798556221948,
+    "modifiedTime": 1798556393399,
+    "lastModifiedBy": null
+  },
+  "_id": "WspZh3dr46WSHxRu",
+  "_key": "!items!WspZh3dr46WSHxRu"
+}

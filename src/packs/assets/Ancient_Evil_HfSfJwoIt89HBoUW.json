@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "Ancient Evil",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "HfSfJwoIt89HBoUW",
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": null,
+      "social": null,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitType": "army",
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "skipChecks": false,
+    "journalId": "",
+    "description": "Something terrible lurks in this lair, and always has. Such evils are usually fairly reclusive, striking out only at nearby interlopers and convenient intruders rather than roaming far afield for fresher prey. Some such things are creatures crawled up from the belly of the world below, while others are ancient constructs of some long-lost sorcerer or demented priest. The lair itself might be a kind of monster, something sentient and hateful squatting in the darkness of the wilds.\n\nEach turn, roll 1d6. On a 6, the lair sends foes equivalent to a Dead Legion unit to raid a nearby location. If the legion is not defeated, it destroys one asset before disbanding.\n\nIf the lair is attacked, most ancient evils can muster defenders equal to 3 Dead Legions, 1 Warbeast, and 1 Necromancer.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1781084177957,
+    "modifiedTime": 1781084335779,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!HfSfJwoIt89HBoUW"
+}

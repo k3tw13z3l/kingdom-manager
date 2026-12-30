@@ -1,0 +1,80 @@
+{
+  "folder": null,
+  "name": "City",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 0,
+      "wealth": 4,
+      "social": 4,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 4,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "The proud cities of a region are the chiefest of its prizes to aspiring warlords and ambitious rulers. The lord who controls the cities \nof a region is often accounted its master, however short his reach beyond his city’s walls. The citizens who dwell within their walls know the value of their allegiance, and they sell it dearly.",
+    "location": "",
+    "obstacleLevel": 1,
+    "obstacleType": "",
+    "unitType": "army",
+    "level": 3,
+    "skipChecks": false,
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false,
+    "secrecy": "minor",
+    "setback": 0,
+    "resolveTurn": 0,
+    "subtype": ""
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "14.371",
+    "systemId": "dnd5e",
+    "systemVersion": "6.1.2",
+    "createdTime": 1798556425555,
+    "modifiedTime": 1798556515613,
+    "lastModifiedBy": null
+  },
+  "_id": "vZoSZ5OsuJ9RkHyO",
+  "_key": "!items!vZoSZ5OsuJ9RkHyO"
+}

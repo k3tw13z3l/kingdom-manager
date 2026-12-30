@@ -1,0 +1,7 @@
+2026/12/30-16:17:33.448578 16fbc3000 Recovering log #3
+2026/12/30-16:17:33.449394 16fbc3000 Delete type=0 #3
+2026/12/30-16:17:33.449427 16fbc3000 Delete type=3 #2
+2026/12/30-16:17:33.450790 17045b000 Level-0 table #7: started
+2026/12/30-16:17:33.451399 17045b000 Level-0 table #7: 45885 bytes OK
+2026/12/30-16:17:33.451492 17045b000 Delete type=0 #5
+2026/12/30-16:17:33.451545 17045b000 Manual compaction at level-0 from '!items!0RCWIfIwk7R2aKV7' @ 72057594037927935 : 1 .. '!items!zKJHngSFBySczKT2' @ 0 : 0; will stop at (end)
