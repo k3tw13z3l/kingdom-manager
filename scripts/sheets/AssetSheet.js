@@ -1,5 +1,6 @@
 // scripts/sheets/AssetSheet.js
 
+import { findJournal } from "../helpers.js";
 import { TERRAIN_TYPES, ASSET_TYPES, SECRECY_LEVELS, MEBHAIGL_MAX_LEVEL, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL } from "../models/AssetItem.js";
 
 const { ItemSheetV2 }               = foundry.applications.sheets;
@@ -24,6 +25,8 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
     // Skip isAgent — handled by direct change listener
     if (data.system !== undefined) delete data.system.isAgent;
+    // The journal field only displays the journal's name; the id is set by dropping or clearing, never by the form
+    if (data.system !== undefined) delete data.system.journalId;
 
     // A Mebhaighl source never exceeds the magic its province has left
     if (this.item.system.assetType === "mebhaigl" && data.system?.level !== undefined) {
@@ -87,16 +90,23 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       this.element.style.background = dark ? "rgb(11, 10, 19)" : "";
     } catch(e) {}
 
+    // A journal link saved as the journal's name (older bug) is turned back into its id
+    const journal = findJournal(this.item.system.journalId);
+    if (journal && journal.id !== this.item.system.journalId && this.item.isOwner) this.item.update({ "system.journalId": journal.id });
+
     if (this._assetListenersAttached) return;
     this._assetListenersAttached = true;
 
+    // The sheet's window element outlives a close, so every listener added here is removed again in _onClose
     const win = this.element.parentElement ?? this.element;
+    this._winListeners = [];
+    const on = (type, fn) => { win.addEventListener(type, fn); this._winListeners.push([win, type, fn]); };
 
-    win.addEventListener("dragover", (event) => {
+    on("dragover", (event) => {
       if (event.dataTransfer?.types?.includes("text/plain") ||
           event.dataTransfer?.types?.includes("application/x-km-sort")) event.preventDefault();
     });
-    win.addEventListener("drop", async (event) => {
+    on("drop", async (event) => {
       // Only handle drops within this specific sheet's element
       if (!this.element?.contains(event.target)) return;
       event.preventDefault();
@@ -140,19 +150,20 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       try { data = JSON.parse(event.dataTransfer.getData("text/plain")); } catch(e) { return; }
       if (data?.type === "JournalEntry") {
         const id = data.uuid?.split(".").pop() ?? data.id;
-        if (id) {
-          await this.item.update({ "system.journalId": id });
-          ui.notifications.info("Journal linked.");
-        }
+        if (!id) return;
+        if (!game.journal?.has(id)) return ui.notifications.warn("Only a journal from this world can be linked: import it from the compendium first.");
+        await this.item.update({ "system.journalId": id });
+        ui.notifications.info("Journal linked.");
       }
     });
 
-    win.addEventListener("click", async (event) => {
+    on("click", async (event) => {
       // Click on journal input → open the journal
       const journalInput = event.target.closest(".km-journal-input");
       if (journalInput && this.item.system.journalId) {
-        const journal = game.journal?.get(this.item.system.journalId);
+        const journal = findJournal(this.item.system.journalId);
         if (journal) journal.sheet.render({ force: true });
+        else ui.notifications.warn("The linked journal no longer exists. Drop it on the Journal field again.");
         return;
       }
       const editEl = event.target.closest("[data-edit]");
@@ -170,6 +181,8 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
   async _onClose(options) {
     await super._onClose(options);
+    for (const [target, type, fn] of this._winListeners ?? []) target.removeEventListener(type, fn);
+    this._winListeners = [];
     this._assetListenersAttached = false;
   }
 
@@ -315,7 +328,7 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       blockableOptions,
       obstacleDC:         sys.obstacleDC,
       requiredChecks:     sys.requiredChecks,
-      journalName:        sys.journalId ? (game.journal?.get(sys.journalId)?.name ?? sys.journalId) : "",
+      journalName:        sys.journalId ? (findJournal(sys.journalId)?.name ?? sys.journalId) : "",
       upgradeName:        sys.upgradeTargetId
         ? (this.item.parent?.items?.get(sys.upgradeTargetId)?.name ?? game.items?.get(sys.upgradeTargetId)?.name ?? sys.upgradeTargetId)
         : "",

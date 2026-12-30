@@ -287,7 +287,7 @@
 
   <div class="km-form-row">
     <label><i class="fas fa-book" aria-hidden="true"></i> Journal</label>
-    <input type="text" name="system.journalId" value="{{#if system.journalId}}{{journalName}}{{/if}}" placeholder="Drop a journal entry here…" class="km-journal-input" readonly />
+    <input type="text" value="{{#if system.journalId}}{{journalName}}{{/if}}" placeholder="Drop a journal entry here…" class="km-journal-input" readonly />
     {{#if system.journalId}}<button type="button" data-action="clearJournal" class="km-btn-xs km-btn-danger"><i class="fas fa-times" aria-hidden="true"></i></button>{{/if}}
   </div>
 

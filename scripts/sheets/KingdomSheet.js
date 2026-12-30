@@ -2,7 +2,7 @@
 
 import { STATS, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo } from "../models/AssetItem.js";
 import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
-import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
+import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE, findJournal } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -138,9 +138,12 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
 
     // Attach delegated listeners to the persistent outer window (survives re-renders)
+    // The sheet's window element outlives a close, so every listener added here is removed again in _onClose
     const win = this.element.parentElement ?? this.element;
+    this._winListeners = [];
+    const on = (type, fn) => { win.addEventListener(type, fn); this._winListeners.push([win, type, fn]); };
 
-    win.addEventListener("click", async (event) => {
+    on("click", async (event) => {
       if (!this.element?.contains(event.target)) return;
       // Province collapse toggle — skip if clicking action buttons or journal links
       const provToggle = event.target.closest(".km-prov-toggle");
@@ -159,8 +162,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       // Book icon click → open linked journal
       const journalLink = event.target.closest(".km-journal-link[data-journal-id]");
       if (journalLink) {
-        const journal = game.journal?.get(journalLink.dataset.journalId);
+        const journal = findJournal(journalLink.dataset.journalId);
         if (journal) journal.sheet.render({ force: true });
+        else ui.notifications.warn("The linked journal no longer exists. Open the asset and drop the journal on its Journal field again.");
         return;
       }
 
@@ -219,7 +223,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
 
     // Ruler personal turn checkbox + garrison asset selector
-    win.addEventListener("change", async (event) => {
+    on("change", async (event) => {
       if (!this.element?.contains(event.target)) return;
       const cb = event.target.closest(".km-rc-checkbox input[type=checkbox]");
       if (cb) {
@@ -238,7 +242,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     let _dragId = null;
     const ROW_SEL = ".km-asset-row[data-item-id], .km-province-block[data-item-id], .km-unit-row[data-item-id]";
 
-    win.addEventListener("dragstart", (ev) => {
+    on("dragstart", (ev) => {
       if (!this.element?.contains(ev.target)) return;
       if (!game.user.isGM) return;
       if (ev.target.closest("button, a, input, [data-action], [data-km-action]")) return;
@@ -250,7 +254,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       row.classList.add("km-drag-source");
     });
 
-    win.addEventListener("dragend", () => {
+    on("dragend", () => {
       _dragId = null;
       for (const el of win.querySelectorAll(".km-drag-source, .km-drop-above, .km-drop-below")) {
         el.classList.remove("km-drag-source", "km-drop-above", "km-drop-below");
@@ -263,7 +267,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       item?.system.assetType === "unit" &&
       (item?.system.unitType === "army" || item?.system.unitType === "garrison");
 
-    win.addEventListener("dragover", (ev) => {
+    on("dragover", (ev) => {
       if (!this.element?.contains(ev.target)) return;
       if (!_dragId) return;
       // Garrison slot drop target (has priority over sort logic)
@@ -305,7 +309,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       target.classList.add(ev.clientY < rect.top + rect.height / 2 ? "km-drop-above" : "km-drop-below");
     });
 
-    win.addEventListener("dragleave", (ev) => {
+    on("dragleave", (ev) => {
       if (!this.element?.contains(ev.target)) return;
       const garrisonSlot = ev.target.closest?.(".km-garrison-slot");
       if (garrisonSlot) { garrisonSlot.classList.remove("km-garrison-drag-over"); return; }
@@ -315,7 +319,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (target) target.classList.remove("km-drop-above", "km-drop-below");
     });
 
-    win.addEventListener("drop", async (ev) => {
+    on("drop", async (ev) => {
       if (!this.element?.contains(ev.target)) return;
       const sortId = ev.dataTransfer.getData("application/x-km-sort");
       if (!sortId) return;
@@ -482,6 +486,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (this._itemCreateHook)  Hooks.off("createItem",  this._itemCreateHook);
     if (this._actorUpdateHook) Hooks.off("updateActor", this._actorUpdateHook);
     this._itemUpdateHook = this._itemDeleteHook = this._itemCreateHook = this._actorUpdateHook = null;
+    for (const [target, type, fn] of this._winListeners ?? []) target.removeEventListener(type, fn);
+    this._winListeners = [];
     this._listenersAttached = false;
   }
 

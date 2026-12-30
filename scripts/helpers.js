@@ -221,6 +221,14 @@ export function registerHelpers() {
 }
 
 /** Current in-world "Month Year" from the Foundry core calendar (Calendaria drives it). Null if unavailable. */
+/**
+ * The world journal an asset's `journalId` points to: found by id, or by name for links that an older bug damaged
+ * (the sheet used to save the journal's name over its id on every edit).
+ */
+export function findJournal(ref) {
+  return ref ? (game.journal?.get(ref) ?? game.journal?.getName(ref) ?? null) : null;
+}
+
 export function currentCalendarLabel() {
   try {
     const cal = game.time?.calendar;
