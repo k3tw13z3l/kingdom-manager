@@ -1,6 +1,6 @@
 // scripts/models/KingdomActor.js
 
-import { STATS } from "./AssetItem.js";
+import { STATS, MEBHAIGL_MAX_LEVEL } from "./AssetItem.js";
 
 function zeroStats() {
   return { military: 0, wealth: 0, social: 0, magic: 0 };
@@ -46,6 +46,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           dc:       new fields.NumberField({ initial: null, nullable: true, integer: true }),
           outcome:  new fields.StringField({ initial: "" }),
           revealed: new fields.BooleanField({ initial: false }),   // GM has already paid out this operation's intel
+          miss:     new fields.NumberField({ initial: 0, integer: true, min: 0 }),   // how far a failed roll missed the DC
           captured: new fields.BooleanField({ initial: false }),   // the GM has already dealt with a failed operation's agent
           relation: new fields.StringField({ initial: "" }),
           turn:     new fields.StringField({ initial: "" }),
@@ -155,8 +156,9 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
           const drain = Math.ceil((d.obstacleLevel ?? 0) / 2);
           for (const stat of STATS) upkeep[stat] += drain;
         }
-      } else if (d.buildState?.active || d.assetType === "resource") {   // resources are never built: always in effect
-        if (!blockedIds.has(item.id)) {
+      } else if (d.buildState?.active || d.isFeature) {   // resources, Mebhaighl sources and traits are never built: always in effect
+        // A Mebhaighl source of level 0 is no source: it neither contributes nor costs upkeep
+        if (!blockedIds.has(item.id) && !(d.assetType === "mebhaigl" && !(d.level > 0))) {
           addStats(ratings, d.stats);
           if (d.upkeep) addStats(upkeep, d.upkeep);
           if (prov) prov.devLoad += d.devCost ?? 0;
@@ -213,6 +215,35 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
         blockedIds.add(item.system.blockedAssetId);
     }
     return blockedIds;
+  }
+
+  /**
+   * A Mebhaighl source never exceeds the magic its province has left (terrain magic minus what buildings use).
+   * When a building takes magic and the source no longer fits, it is lowered — and stays lowered.
+   * Runs on one client only (the active GM); safe to run repeatedly.
+   */
+  async enforceMebhaighlCaps() {
+    const actor   = this.parent;
+    const items   = actor.items.contents;
+    const sources = items.filter(i => i.type === "kingdom-manager.asset" && i.system.assetType === "mebhaigl");
+    if (!sources.length) return;
+    const state = this.computeState(items);
+    const lines = [];
+    for (const source of sources) {
+      const prov = state.provinces.find(p => p.id === source.system.provinceId);
+      if (!prov) continue;                                        // not in a province yet: nothing to measure against
+      const cap = Math.min(MEBHAIGL_MAX_LEVEL, prov.magicRemaining);
+      const was = source.system.level ?? 0;
+      if (was <= cap) continue;
+      await source.update({ "system.level": cap });
+      lines.push(cap > 0
+        ? `${source.name} lowered from level ${was} to ${cap} (magic upkeep ${was} → ${cap}): ${prov.name} has only ${prov.magicRemaining} magic left.`
+        : `${source.name} has run dry (level ${was} → 0, no longer a source): ${prov.name} has no magic left.`);
+    }
+    if (!lines.length) return;
+    const t = this.turn;
+    const tag = `[T${t.number}${t.label ? `|${t.label}` : ""}]`;
+    await actor.update({ "system.turn.log": [...(t.log ?? []), ...lines.map(l => `${tag} ${l}`)] });
   }
 
   _buildProvinceList(provinces, ratings) {

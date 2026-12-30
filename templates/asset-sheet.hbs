@@ -37,6 +37,11 @@
       {{/each}}
     </select>
   </div>
+  <div class="km-form-row">
+    <label>Setback</label>
+    <input type="number" name="system.setback" value="{{system.setback}}" min="0" class="km-input-sm" />
+    <span class="km-stat-hint">Each order is ignored on a d6 roll of this or less (+1 per failed mission)</span>
+  </div>
   {{#if isArmyUnit}}
   <div class="km-form-row">
     <label>Experience</label>
@@ -66,7 +71,27 @@
   </div>
   {{/unless}}
 
-  {{#unless isObstacle}}{{#unless isResource}}
+  {{#if hasSecrecy}}
+  <div class="km-form-row">
+    <label><i class="fas fa-user-secret" aria-hidden="true"></i> Secrecy</label>
+    <select name="system.secrecy">
+      {{#each secrecyOptions}}
+      <option value="{{value}}" {{#if (eq value ../system.secrecy)}}selected{{/if}}>{{label}}</option>
+      {{/each}}
+    </select>
+    <span class="km-stat-hint">Which espionage secrets operation can uncover it: minor, major or vital</span>
+  </div>
+  {{/if}}
+
+  {{#if isMebhaigl}}
+  <div class="km-form-row">
+    <label>Level</label>
+    <input type="number" name="system.level" value="{{system.level}}" min="0" max="{{mebhaighlCap}}" class="km-input-sm" />
+    <span class="km-stat-hint">Level 0–5, never above the magic its province has left{{#if (ne provinceMagic null)}} (now {{provinceMagic}}){{/if}}. The level is its Magic upkeep; it is lowered automatically when buildings use up the province's magic. Level 0 is no source.</span>
+  </div>
+  {{/if}}
+
+  {{#unless isObstacle}}{{#unless isFeature}}
   <div class="km-form-row">
     <label>Skip checks</label>
     <input type="checkbox" name="system.skipChecks" {{#if system.skipChecks}}checked{{/if}} />
@@ -74,6 +99,8 @@
   </div>
   {{/unless}}{{/unless}}
   {{#if isResource}}<p class="km-stat-hint">A resource is a natural feature of its province (e.g. fertile ground). It is never built and is always in effect.</p>{{/if}}
+  {{#if isMebhaigl}}<p class="km-stat-hint">A Mebhaighl source is built like a building, with up to 5 levels. It can never exceed the magic its province has left.</p>{{/if}}
+  {{#if isTrait}}<p class="km-stat-hint">A trait is a lasting characteristic of its province or domain, like a resource but not a physical thing. It has no levels, is never built and is always in effect.</p>{{/if}}
 
   {{! ── Obstacle fields ── }}
   {{#if isObstacle}}
@@ -131,6 +158,8 @@
     <input type="number" name="system.level" value="{{system.level}}" min="1" max="3" class="km-input-sm" />
     <span class="km-stat-hint">Building level 1–3</span>
   </div>
+  {{/if}}
+  {{#if isBuilt}}
   <div class="km-form-row">
     <label><i class="fas fa-dice-d20"></i> Base build DC</label>
     <input type="number" name="system.buildBaseDC" value="{{system.buildBaseDC}}" min="1" class="km-input-sm" />
@@ -148,8 +177,8 @@
       {{/if}}
     </legend>
 
-    {{! Two-column layout for assets }}
-    {{#if isAsset}}
+    {{! Two-column layout for assets and Mebhaighl sources }}
+    {{#if isBuilt}}
     <div class="km-stats-two-col">
       <div class="km-stats-col">
         <div class="km-stats-col-header">Contribution</div>
@@ -170,7 +199,8 @@
         {{#each (array "military" "wealth" "social" "magic")}}
         <div class="km-stat-input-row">
           <label>{{capitalize this}}</label>
-          <input type="number" name="system.upkeep.{{this}}" value="{{lookup ../system.upkeep this}}" min="0" class="km-stat-field" />
+          <input type="number" name="system.upkeep.{{this}}" value="{{lookup ../system.upkeep this}}" min="0" class="km-stat-field" {{#if ../isMebhaigl}}{{#if (eq this "magic")}}readonly{{/if}}{{/if}} />
+          {{#if ../isMebhaigl}}{{#if (eq this "magic")}}<span class="km-stat-hint">= its level</span>{{/if}}{{/if}}
         </div>
         {{/each}}
       </div>

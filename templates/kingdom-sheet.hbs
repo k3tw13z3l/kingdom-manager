@@ -270,8 +270,10 @@
             </div>
             {{#if isBlocked}}
             <span class="km-badge km-badge-blocked"><i class="fas fa-ban" aria-hidden="true"></i> Blocked</span>
-            {{else if isResource}}
-            <span class="km-badge km-badge-resource"><i class="fas fa-seedling" aria-hidden="true"></i> Resource</span>
+            {{else if isFeature}}
+            <span class="km-badge km-badge-resource"><i class="{{featureIcon}}" aria-hidden="true"></i> {{featureLabel}}</span>
+            {{else if isMebhaigl}}
+            {{#if system.level}}<span class="km-badge km-badge-active"><i class="fas fa-magic" aria-hidden="true"></i> Mebhaighl · Level {{system.level}}</span>{{else}}<span class="km-badge km-badge-blocked"><i class="fas fa-magic" aria-hidden="true"></i> Dry · no source</span>{{/if}}
             {{else}}
             <span class="km-badge km-badge-active"><i class="fas fa-check" aria-hidden="true"></i> Active</span>
             {{/if}}
@@ -306,6 +308,7 @@
               {{#if journalId}}<i class="fas fa-book-open km-journal-link" data-journal-id="{{journalId}}" title="Open journal" aria-hidden="true"></i> {{/if}}{{name}}{{#if mercenary}}&nbsp;<i class="fas fa-coins km-mercenary-icon" title="Mercenary" aria-hidden="true"></i>{{/if}}
               <span class="km-unit-agent-tag">{{capitalize unitType}}</span>
               {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{featureLabel}} +{{featureBonus}}</span>{{/if}}
+              {{#if setback}}<span class="km-unit-setback" title="Each order is ignored on a d6 roll of {{setback}} or less">Setback {{setback}}</span>{{/if}}
             </span>
             {{#if isGarrisoned}}
               <i class="fas fa-home km-garrison-icon" title="Upkeep covered by garrison" aria-hidden="true"></i>
@@ -438,6 +441,7 @@
               <span class="km-unit-agent-tag">{{capitalize unitType}}</span>
               {{#if isGarrisoned}}<i class="fas fa-home km-garrison-icon" title="Upkeep covered by garrison" aria-hidden="true"></i>{{/if}}
               {{#if hasFeature}}<span class="km-unit-feature km-pt-{{featureStat}}">{{featureLabel}} +{{featureBonus}}</span>{{/if}}
+              {{#if setback}}<span class="km-unit-setback" title="Each order is ignored on a d6 roll of {{setback}} or less">Setback {{setback}}</span>{{/if}}
             </span>
             <span class="km-unit-loc">{{provinceName}}</span>
             <span>

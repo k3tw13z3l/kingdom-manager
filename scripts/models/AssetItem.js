@@ -24,14 +24,22 @@ export const TERRAIN_TYPES = {
   realm:            { label: "Realm",              icon: "fa-crown",      moveCost: 0, magicPotential: 0 },
 };
 
-// The three asset types
+// The asset types. A "feature" is part of the land or the domain itself: never built, always in effect.
 export const ASSET_TYPES = {
   province: { label: "Province", isUnit: false, hasDevCost: false },
   asset:    { label: "Asset",    isUnit: false, hasDevCost: true  },
   unit:     { label: "Unit",     isUnit: true,  hasDevCost: false },
-  resource: { label: "Resource", isUnit: false, hasDevCost: false },   // natural feature of a province (e.g. fertile ground); never built
+  resource: { label: "Resource", isUnit: false, hasDevCost: false, isFeature: true },   // e.g. fertile ground
+  mebhaigl: { label: "Mebhaighl source", isUnit: false, hasDevCost: false },   // built like a building; level 0–5, capped by its province's magic
+  trait:    { label: "Trait",    isUnit: false, hasDevCost: false, isFeature: true },   // a lasting characteristic, no levels
   obstacle: { label: "Obstacle", isUnit: false, hasDevCost: false },
 };
+
+/** A Mebhaighl source has up to 5 levels, but never more than the magic its province has left. */
+export const MEBHAIGL_MAX_LEVEL = 5;
+
+/** How well an asset is kept from prying eyes: which espionage operation (minor / major / vital secrets) can uncover it. */
+export const SECRECY_LEVELS = { minor: "Minor", major: "Major", vital: "Vital" };
 
 // Which kingdom stat an obstacle checks against
 export const OBSTACLE_STATS = {
@@ -95,6 +103,11 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
   static migrateData(source) {
     if (source.obstacleScore !== undefined && source.obstacleLevel === undefined) source.obstacleLevel = source.obstacleScore;
     delete source.obstacleScore;
+    // Items from before secrecy existed: forces and Mebhaighl sources are major secrets, the rest minor
+    if (source.secrecy === undefined) {
+      const major = source.assetType === "mebhaigl" || (source.assetType === "unit" && (source.unitType ?? "army") === "army");
+      source.secrecy = major ? "major" : "minor";
+    }
     // Army units created before levels existed get theirs from experience
     if (source.level === undefined && source.assetType === "unit" && (source.unitType ?? "army") === "army")
       source.level = EXP_LEVEL[source.experience ?? "regular"] ?? 1;
@@ -170,11 +183,19 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
       unitType: new fields.StringField({ initial: "army", nullable: true }),
       unitFeatureStat:  new fields.StringField({ initial: "", nullable: true }),
       unitFeatureBonus: new fields.NumberField({ initial: 0, integer: true }),
+      // Setbacks from failed missions. Each order given to the unit is ignored on a d6 roll of this value or less.
+      setback:          new fields.NumberField({ initial: 0, integer: true, min: 0 }),
+      // Turn number in which this unit last tried to resolve an obstacle: one attempt per domain turn
+      resolveTurn:      new fields.NumberField({ initial: 0, integer: true, min: 0 }),
 
       // ── Level ─────────────────────────────────────────────────────────
-      // Assets: 1–3 (building level). Army units: 0–4, from experience (see EXP_LEVEL). Not used by resources,
-      // provinces and obstacles (an obstacle's level is obstacleLevel).
-      level:            new fields.NumberField({ initial: 1, integer: true, min: 0, max: 4 }),
+      // Assets: 1–3 (building level). Army units: 0–4, from experience (see EXP_LEVEL). Mebhaighl sources: 0–5.
+      // Not used by resources, traits, provinces and obstacles (an obstacle's level is obstacleLevel).
+      level:            new fields.NumberField({ initial: 1, integer: true, min: 0, max: 5 }),
+
+      // ── Secrecy ───────────────────────────────────────────────────────
+      // Which secrets operation can discover this: minor, major or vital
+      secrecy:          new fields.StringField({ initial: "minor", choices: Object.keys(SECRECY_LEVELS) }),
 
       // ── Shared ────────────────────────────────────────────────────────
       skipChecks:       new fields.BooleanField({ initial: false }),
@@ -194,6 +215,11 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
     };
   }
 
+  /** A Mebhaighl source's Magic upkeep is its level: that is the whole mechanic (level 0 = no source). */
+  prepareDerivedData() {
+    if (this.assetType === "mebhaigl") this.upkeep.magic = Math.max(0, this.level ?? 0);
+  }
+
   // ── Derived helpers ──────────────────────────────────────────────────────
 
   get terrain() {
@@ -211,12 +237,15 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
   get isProvince() { return this.assetType === "province"; }
   get isObstacle() { return this.assetType === "obstacle"; }
   get isResource() { return this.assetType === "resource"; }
+  get isMebhaigl() { return this.assetType === "mebhaigl"; }
+  get isTrait()    { return this.assetType === "trait"; }
+  get isFeature()  { return !!ASSET_TYPES[this.assetType]?.isFeature; }
 
   get isActive() {
     if (this.assetType === "province") return true;
     if (this.isUnit) return true;
     if (this.isObstacle) return true;
-    if (this.isResource) return true;
+    if (this.isFeature) return true;
     return this.buildState.active;
   }
 

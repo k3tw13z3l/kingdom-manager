@@ -1,11 +1,12 @@
 // scripts/sheets/KingdomSheet.js
 
-import { STATS, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, KIND_DEFS, kindLabel, buildSecretGroups, snapshotSummary, discoveredTargets, revealIntel, createObstacle, captureAgent, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { STATS, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo } from "../models/AssetItem.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
+const esc = foundry.utils.escapeHTML ?? (t => t);
 
 const STAT_FULL  = { military: "Military", wealth: "Wealth", social: "Social", magic: "Magic" };
 const STAT_SHORT = { military: "Mil",      wealth: "Wea",    social: "Soc",    magic: "Mag"   };
@@ -21,8 +22,6 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     form:     { submitOnChange: true },
     actions: {
       nextTurn:         KingdomSheet._km_nextTurn,
-      editImage:        KingdomSheet._km_editImage,
-      editHeraldry:     KingdomSheet._km_editHeraldry,
       removeRuler:      KingdomSheet._km_removeRuler,
       toggleRulerKnown: KingdomSheet._km_toggleRulerKnown,
       refreshRuler:     KingdomSheet._km_refreshRuler,
@@ -98,7 +97,6 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // Progressive loading of older turn-log entries on scroll
     const logBox = this.element.querySelector(".km-log-entries");
     if (logBox) {
-      const esc = foundry.utils.escapeHTML ?? (t => t);
       logBox.addEventListener("scroll", () => {
         if (logBox.scrollTop + logBox.clientHeight < logBox.scrollHeight - 80) return;
         const log   = this.document.system.turn.log ?? [];
@@ -516,6 +514,21 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     game.socket.emit("module.kingdom-manager", { action: "updateBoth", actorId: this.document.id, itemId: item.id, itemUpdates, actorUpdates });
   }
 
+  /**
+   * Ordering an agent with setbacks: roll 1d6; on its setback value or less it ignores the order and the action is wasted.
+   * Returns true when the order is carried out.
+   */
+  async _orderObeyed(unit) {
+    const setback = unit?.system.setback ?? 0;
+    if (setback <= 0) return true;
+    const roll = await new Roll("1d6").evaluate();
+    const ignored = roll.total <= setback;
+    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document }),
+      flavor: `${unit.name} — setback check (ignores the order on ${setback} or less): ${ignored ? "IGNORED" : "obeys"}` });
+    if (ignored) ui.notifications.warn(`${unit.name} ignores the order — the action is wasted.`);
+    return !ignored;
+  }
+
   _getDomainTurnsLeft() {
     const sys    = this.document.system;
     const rulers = sys.rulers ?? [];
@@ -812,31 +825,17 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ? 10
       : (itemData.system.buildBaseDC > 0 ? itemData.system.buildBaseDC : 12);
     itemData.system.buildBaseDC = baseDC;
+    // A Mebhaighl source's Magic upkeep is its level (the stored copy may be stale)
+    if (assetType === "mebhaigl") foundry.utils.setProperty(itemData, "system.upkeep.magic", itemData.system.level ?? 1);
 
-    if (["province","asset","unit"].includes(assetType)) {
+    if (["province","asset","unit","mebhaigl"].includes(assetType)) {
       const sys = itemData.system;
-      if (sys.skipChecks) {
-        foundry.utils.setProperty(itemData, "system.buildState.active", true);
-      } else {
-        foundry.utils.setProperty(itemData, "system.buildState.active", false);
-        const checks = [];
-        for (const [stat, val] of Object.entries(sys.stats ?? {})) {
-          if (val === null || val === undefined) continue;
-          if (assetType === "province" && stat === "magic") continue;
-          const upkeepCost = assetType === "asset" ? (sys.upkeep?.[stat] ?? 0) : 0;
-          checks.push({ stat, dc: baseDC + Math.abs(val) + upkeepCost, passed: false });
-        }
-        if (assetType === "province") {
-          const terrain = CONFIG.KingdomManager.TERRAIN_TYPES[sys.terrainType] ?? { magicPotential: 0 };
-          if (terrain.magicPotential > 0) checks.push({ stat: "magic", dc: baseDC + terrain.magicPotential, passed: false });
-        }
-        if (checks.length === 0) checks.push({ stat: "social", dc: baseDC, passed: false });
-        foundry.utils.setProperty(itemData, "system.buildState.checks", checks);
-      }
+      foundry.utils.setProperty(itemData, "system.buildState.active", !!sys.skipChecks);
+      if (!sys.skipChecks) foundry.utils.setProperty(itemData, "system.buildState.checks", initialBuildChecks(sys, baseDC));
     }
 
     // Resources are features of the land: nothing to build, always active
-    if (assetType === "resource") foundry.utils.setProperty(itemData, "system.buildState.active", true);
+    if (ASSET_TYPES[assetType]?.isFeature) foundry.utils.setProperty(itemData, "system.buildState.active", true);
 
     return this.document.createEmbeddedDocuments("Item", [itemData]);
   }
@@ -925,20 +924,6 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   // ── Actions ────────────────────────────────────────────────────────────────
 
-  static async _km_editImage(event, target) {
-    new foundry.applications.apps.FilePicker.implementation({
-      type: "image", current: this.document.img ?? "",
-      callback: path => this.document.update({ img: path })
-    }).render(true);
-  }
-
-  static async _km_editHeraldry(event, target) {
-    new foundry.applications.apps.FilePicker.implementation({
-      type: "image", current: this.document.system.heraldry ?? "",
-      callback: path => this.document.update({ "system.heraldry": path })
-    }).render(true);
-  }
-
   static async _km_nextTurn(event, target) {
     const num    = this.document.system.turn.number;
     const rulers = foundry.utils.deepClone(this.document.system.rulers).map(r => ({ ...r, personalTurnUsed: false }));
@@ -1022,7 +1007,6 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const sys = this.document.system;
     // Directing an agent costs a domain action, or a ruler's personal turn
     const actionsLeft = this._getDomainTurnsLeft();
-    const esc = foundry.utils.escapeHTML ?? (t => t);
     const rulerList = sys.rulers ?? [];
     const spendOpts = [
       ...(actionsLeft ? [{ value: "domain", label: `Domain action (${actionsLeft} left)` }] : []),
@@ -1152,13 +1136,21 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!result) return;
     const { spend, ...opData } = result;
     const ops = foundry.utils.deepClone(sys.intrigue?.ops ?? []);
-    ops.push({ id: foundry.utils.randomID(), ...opData, outcome: "", turn: sys.turn.label || `T${sys.turn.number}` });
     const a = intrigueAction(opData.action);
     const ruler = spend.startsWith("ruler-") ? rulerList.find(r => r.id === spend.slice(6)) : null;
     const spent = ruler ? ` [${ruler.name}'s personal turn]` : spend === "domain" ? " [domain action]" : "";
+    const spendUpdates = ruler ? this._buildTurnConsumptionUpdates(true, ruler) : spend === "domain" ? this._buildTurnConsumptionUpdates(false) : {};
+
+    // An agent with setbacks may ignore the order: the action is spent, nothing starts
+    if (!(await this._orderObeyed(this.document.items.get(opData.agentId)))) {
+      await this._updateActor({ ...spendUpdates,
+        ...this._logUpdate(`${opData.agent} ignored the order — ${a?.label ?? opData.action}${opData.target ? `: ${opData.target}` : ""} not started, the action is wasted${spent}`) });
+      return;
+    }
+    ops.push({ id: foundry.utils.randomID(), ...opData, outcome: "", turn: sys.turn.label || `T${sys.turn.number}` });
     await this._updateActor({
       "system.intrigue.ops": ops,
-      ...(ruler ? this._buildTurnConsumptionUpdates(true, ruler) : spend === "domain" ? this._buildTurnConsumptionUpdates(false) : {}),
+      ...spendUpdates,
       ...this._logUpdate(`Intrigue started — ${a?.label ?? opData.action}${opData.target ? `: ${opData.target}` : ""}${opData.agent ? ` (${opData.agent})` : ""}${spent}`),
     });
   }
@@ -1182,7 +1174,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const choice = await DialogV2.prompt({
       window:  { title: `Roll: ${a?.label ?? op.action}` },
-      content: `<p>DC <strong>${op.dc}</strong> · ${op.agent ? `Agent ${foundry.utils.escapeHTML(op.agent)} (+${agentBonus})` : "no agent"}</p>
+      content: `<p>DC <strong>${op.dc}</strong> · ${op.agent ? `Agent ${esc(op.agent)} (+${agentBonus})` : "no agent"}</p>
         <div class="form-group"><label>Extra modifier</label><input type="number" name="mod" value="0" /></div>
         ${treasury > 0 ? `<div class="form-group"><label>Treasury before the roll (+1 per point, max ${maxPre}, ${treasury} available)</label>
           <input type="number" name="spend" value="0" min="0" max="${maxPre}" /></div>` : ""}
@@ -1215,10 +1207,10 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
                   : diff >= 0 ? "success"
                   : (nat === 1 || diff <= -10) ? "critFailure" : "failure";
     const extras = [choice.spend ? `${choice.spend} treasury` : "", total !== rolled ? `recovered to ${total}` : ""].filter(Boolean);
-    return this._setIntrigueOutcome(op.id, outcome, `rolled ${rolled} vs DC ${op.dc}${extras.length ? ` (${extras.join(", ")})` : ""}`);
+    return this._setIntrigueOutcome(op.id, outcome, `rolled ${rolled} vs DC ${op.dc}${extras.length ? ` (${extras.join(", ")})` : ""}`, Math.max(0, op.dc - total));
   }
 
-  async _setIntrigueOutcome(opId, outcomeKey, rollText = "") {
+  async _setIntrigueOutcome(opId, outcomeKey, rollText = "", miss = null) {
     const sys  = this.document.system;
     const ops  = foundry.utils.deepClone(sys.intrigue?.ops ?? []);
     const op   = ops.find(o => o.id === opId);
@@ -1226,6 +1218,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const outcome = outcomeKey;
     const first   = !op.outcome;           // effects apply only the first time an outcome is set
     op.outcome = op.outcome === outcome ? "" : outcome;
+    // How far the roll missed decides what a failure costs the agent. A GM setting it by hand has no roll:
+    // a failure is a setback, a critical failure kills.
+    if (first && op.outcome) op.miss = miss ?? ({ failure: 1, critFailure: 10 }[outcome] ?? 0);
     const updates = { "system.intrigue.ops": ops };
     const a = intrigueAction(op.action);
     const o = INTRIGUE_OUTCOMES[outcome];
@@ -1261,8 +1256,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
     await this._updateActor(updates);
 
-    // A failed operation costs the agent: captured (obstacle) or, on a critical failure, killed
-    if (first && ["failure", "critFailure"].includes(op.outcome)) await this._askGM("captureAgent", captureAgent, op, {});
+    // A failed operation costs the agent, by how far it missed: setback, captured (obstacle) or killed
+    if (first && ["failure", "critFailure"].includes(op.outcome)) await this._askGM("agentMishap", agentMishap, op, {});
 
     // A successful espionage operation against another kingdom uncovers something worth recording
     if (op.outcome && ["success", "critSuccess"].includes(op.outcome) && op.targetActor) {
@@ -1297,7 +1292,6 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const chosen = effect.building && buildings.find(b => b.id === op.targetItem);   // already picked when the operation was started
     if (chosen) buildingId = chosen.id;
     if (variants.length > 1 || (effect.building && !chosen)) {
-      const esc = foundry.utils.escapeHTML ?? (t => t);
       const res = await DialogV2.prompt({
         window: { title: "Cause obstacle" },
         content: `<p style="font-size:12px;">${esc(op.target)}</p>
@@ -1486,9 +1480,22 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!item || !upgradeId) return;
 
     const worldItem = game.items?.get(upgradeId);
-    if (!worldItem || !["asset","unit"].includes(worldItem.system?.assetType)) {
+    if (!worldItem || !["asset","unit","mebhaigl"].includes(worldItem.system?.assetType)) {
       ui.notifications.warn("Upgrade source item not found in the world items list.");
       return;
+    }
+    // A Mebhaighl source can only be built up, and never beyond the magic its province has left
+    if (worldItem.system.assetType === "mebhaigl") {
+      if ((worldItem.system.level ?? 0) <= (item.system.level ?? 0)) {
+        ui.notifications.warn(`${worldItem.name} is level ${worldItem.system.level}: an upgrade must be a higher level than ${item.name} (level ${item.system.level}).`);
+        return;
+      }
+      const prov = this._getState().provinces.find(p => p.id === item.system.provinceId);
+      const cap  = Math.min(MEBHAIGL_MAX_LEVEL, prov?.magicRemaining ?? MEBHAIGL_MAX_LEVEL);
+      if (worldItem.system.level > cap) {
+        ui.notifications.warn(`${prov?.name ?? "The province"} has only ${prov?.magicRemaining ?? 0} magic left: a level ${worldItem.system.level} source cannot be built there.`);
+        return;
+      }
     }
 
     const itemData = worldItem.toObject();
@@ -1496,23 +1503,16 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     itemData.system.location        = item.system.location   || "";
     itemData.system.upgradeTargetId = item.id; // WIP → active (for buildProvinceData)
     itemData.sort = (item.sort ?? 0) + 100;
+    // A Mebhaighl source's Magic upkeep is its level (the stored copy may be stale)
+    if (itemData.system.assetType === "mebhaigl") itemData.system.upkeep = { ...itemData.system.upkeep, magic: itemData.system.level ?? 1 };
 
     // Initialize build checks from stats, same logic as _onDrop
     const sys    = itemData.system;
     const baseDC = (sys.buildBaseDC > 0) ? sys.buildBaseDC : 12;
     itemData.system.buildBaseDC = baseDC;
-    if (sys.skipChecks) {
-      itemData.system.buildState = { active: true, checks: [] };
-    } else {
-      const checks = [];
-      for (const [stat, val] of Object.entries(sys.stats ?? {})) {
-        if (val === null || val === undefined) continue;
-        const upkeepCost = sys.upkeep?.[stat] ?? 0;
-        checks.push({ stat, dc: baseDC + Math.abs(val) + upkeepCost, passed: false });
-      }
-      if (checks.length === 0) checks.push({ stat: "social", dc: baseDC, passed: false });
-      itemData.system.buildState = { active: false, checks };
-    }
+    itemData.system.buildState = sys.skipChecks
+      ? { active: true, checks: [] }
+      : { active: false, checks: initialBuildChecks(sys, baseDC) };
 
     const [created] = await this.document.createEmbeddedDocuments("Item", [itemData]);
     if (!created) return;
@@ -1639,8 +1639,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const check = item.system.buildState?.checks?.[checkIdx];
     if (!check) return ui.notifications.error(`Check ${checkIdx} not found on ${item.name}.`);
 
-    // Assets: max 2 build checks per turn
-    if (item.system.assetType === "asset") {
+    // Assets and Mebhaighl sources: max 2 build checks per turn
+    if (["asset", "mebhaigl"].includes(item.system.assetType)) {
       const turnNum    = this.document.system.turn.number;
       const log        = this.document.system.turn.log ?? [];
       const checkVerb2 = "Build check";
@@ -1754,10 +1754,11 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // A garrisoned army unit also quenches Disorder, but only in the province of the garrison it sits in.
     const obstacleType = OBSTACLE_TYPES[item.system.obstacleType]?.stat ? item.system.obstacleType : "";   // asset blockers / untyped: matched by checked stat
     const garrisonOf   = state.garrisonedUnitMap ?? new Map();
+    const blockedIds   = this.document.system._collectBlockedIds(this.document.items.contents);   // a captured unit cannot act
     const eligibleUnits = this.document.items.filter(i => {
       if (i.type !== "kingdom-manager.asset") return false;
       if (i.system.assetType !== "unit") return false;
-      if (!i.system.buildState?.active) return false;
+      if (!i.system.buildState?.active || blockedIds.has(i.id)) return false;
       const garrison = garrisonOf.get(i.id);
       const types = unitResolvesTypes(i.system, !!garrison);
       if (obstacleType) { if (!types.includes(obstacleType)) return false; }
@@ -1772,11 +1773,15 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return homes.some(inProvince);
     });
 
+    // An agent gets one attempt per domain turn; the obstacle keeps hurting for the rest of the month
+    const triedUnits    = eligibleUnits.filter(u => u.system.resolveTurn === turn);
+    const availableUnits = eligibleUnits.filter(u => u.system.resolveTurn !== turn);
+
     const dTurnsLeft = this._getDomainTurnsLeft();
 
     const rulerOpts = (
       this._buildRulerOptions(eligible, rulers, dTurnsLeft) +
-      eligibleUnits.map(u => `<option value="unit-${u.id}">${u.name} (+${u.system.unitFeatureBonus ?? 0} ${obstacleType ? OBSTACLE_TYPES[obstacleType]?.label ?? "feature" : "feature"})</option>`).join("")
+      availableUnits.map(u => `<option value="unit-${u.id}">${u.name} (+${u.system.unitFeatureBonus ?? 0} ${obstacleType ? OBSTACLE_TYPES[obstacleType]?.label ?? "feature" : "feature"})</option>`).join("")
     ) || `<option value="none">No eligible roller</option>`;
 
     const resolveResult = await DialogV2.prompt({
@@ -1784,6 +1789,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       content: `<p style="margin-bottom:8px;">DC <strong>${dc}</strong> · ${statLbl} · kingdom bonus +<strong>${bonus}</strong></p>
                 <div style="display:flex;flex-direction:column;gap:8px;">
                   <label>Who resolves?<select name="sel" style="width:100%;margin-top:4px;">${rulerOpts}</select></label>
+                  ${triedUnits.length ? `<p class="hint" style="font-size:11px;margin:0;">Already tried this turn: ${triedUnits.map(u => esc(u.name)).join(", ")}</p>` : ""}
                   <label style="display:flex;align-items:center;gap:8px;font-size:12px;">
                     <input type="checkbox" name="advantage" style="width:16px;height:16px;" />
                     <span>Help action — advantage (2d20 take highest)</span>
@@ -1799,11 +1805,17 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const resolveAdvantage = resolveResult.advantage ?? false;
 
     // Determine roller and bonus
-    let rollerName, rollBonus, resolveRuler = null, usePersonalTurn = false;
+    let rollerName, rollBonus, resolveRuler = null, usePersonalTurn = false, rollerUnit = null;
     if (selection.startsWith("unit-")) {
-      const unit  = this.document.items.get(selection.replace("unit-", ""));
-      rollerName  = unit?.name ?? "Unit";
-      rollBonus   = unit?.system.unitFeatureBonus ?? 0;
+      rollerUnit  = this.document.items.get(selection.replace("unit-", ""));
+      rollerName  = rollerUnit?.name ?? "Unit";
+      rollBonus   = rollerUnit?.system.unitFeatureBonus ?? 0;
+      // An agent with setbacks may ignore the order: nothing is attempted
+      if (!(await this._orderObeyed(rollerUnit))) {
+        await this._updateBoth(rollerUnit, { "system.resolveTurn": turn },
+          this._logUpdate(`${rollerName} ignored the order to resolve ${item.name} — the attempt is wasted`));
+        return;
+      }
     } else {
       ({ ruler: resolveRuler, usePersonalTurn } = this._parseRulerSelection(selection, rulers));
       rollerName = resolveRuler?.name ?? "Ruler";
@@ -1817,6 +1829,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     );
 
     const turnUpdates = resolveRuler ? this._buildTurnConsumptionUpdates(usePersonalTurn, resolveRuler) : {};
+    if (rollerUnit) await this._updateItem(rollerUnit, { "system.resolveTurn": turn });   // success or not, that was its attempt
     if (roll.total >= dc) {
       const redRoll = new Roll("1d4");
       await redRoll.evaluate();
@@ -1827,6 +1840,12 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         { ...this._logUpdate(`${rollerName} resolved ${item.name} (${roll.total} vs DC ${dc}, -${redRoll.total}): level ${level}→${newLevel}${newLevel === 0 ? " RESOLVED!" : ""}`), ...turnUpdates });
       if (newLevel === 0) ui.notifications.info(`${item.name} has been resolved!`);
       else                ui.notifications.info(`${item.name} level reduced to ${newLevel}.`);
+    } else if (rollerUnit) {
+      // An agent that fails suffers a setback, however badly it missed
+      const setback = (rollerUnit.system.setback ?? 0) + 1;
+      await this._updateBoth(rollerUnit, { "system.setback": setback },
+        this._logUpdate(`${rollerName} failed to resolve ${item.name} (${roll.total} vs DC ${dc}): level unchanged at ${level} · ${rollerName} suffers a setback (setback ${setback})`));
+      ui.notifications.warn(`${rollerName} failed and suffers a setback (${setback}).`);
     } else {
       await this._updateActor({ ...this._logUpdate(`${rollerName} failed to resolve ${item.name} (${roll.total} vs DC ${dc}): level unchanged at ${level}`), ...turnUpdates });
       ui.notifications.warn(`Failed to resolve ${item.name}.`);
@@ -1863,7 +1882,30 @@ function buildRatingDisplay(state) {
 /** Template fields for a unit's bonus tag, e.g. "Corruption +2" (obstacle type) or "Intrigue +1". */
 function featureView(system, garrisoned) {
   const f = unitFeatureInfo(system, garrisoned);
-  return { hasFeature: !!f, featureLabel: f?.label ?? "", featureStat: f?.stat ?? "", featureBonus: f?.bonus ?? 0 };
+  return { hasFeature: !!f, featureLabel: f?.label ?? "", featureStat: f?.stat ?? "", featureBonus: f?.bonus ?? 0, setback: system.setback ?? 0 };
+}
+
+/**
+ * The build checks a new asset starts with: one per stat it has a value for (buildings and Mebhaighl sources add their
+ * upkeep to the DC), a province's Magic check comes from its terrain, a Mebhaighl source always has a Magic check that
+ * gets harder with its level, and anything left without a check gets a Social one.
+ */
+function initialBuildChecks(sys, baseDC) {
+  const type   = sys.assetType;
+  const checks = [];
+  for (const [stat, val] of Object.entries(sys.stats ?? {})) {
+    if (val === null || val === undefined) continue;
+    if (type === "province" && stat === "magic") continue;
+    const upkeepCost = (type === "asset" || type === "mebhaigl") ? (sys.upkeep?.[stat] ?? 0) : 0;
+    checks.push({ stat, dc: baseDC + Math.abs(val) + upkeepCost, passed: false });
+  }
+  if (type === "province") {
+    const terrain = CONFIG.KingdomManager.TERRAIN_TYPES[sys.terrainType] ?? { magicPotential: 0 };
+    if (terrain.magicPotential > 0) checks.push({ stat: "magic", dc: baseDC + terrain.magicPotential, passed: false });
+  }
+  if (type === "mebhaigl" && !checks.some(c => c.stat === "magic")) checks.push({ stat: "magic", dc: baseDC + (sys.level ?? 1), passed: false });
+  if (!checks.length) checks.push({ stat: "social", dc: baseDC, passed: false });
+  return checks;
 }
 
 /** Template data for one obstacle row (shared by the province lists and the "outside the domain" list). */
@@ -1921,7 +1963,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
     // WIP assets/units that are upgrades of an active item — render indented under their target
     const upgradeByTargetId = new Map();
     for (const i of provItems) {
-      if (!["asset","unit"].includes(i.system.assetType) || i.system.buildState?.active || !i.system.upgradeTargetId) continue;
+      if (!["asset","unit","mebhaigl"].includes(i.system.assetType) || i.system.buildState?.active || !i.system.upgradeTargetId) continue;
       upgradeByTargetId.set(i.system.upgradeTargetId, i);
     }
     const upgradeItemIds = new Set([...upgradeByTargetId.values()].map(i => i.id));
@@ -1943,7 +1985,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
       let potentialUpgrade = null;
       if (!upgrade && i.system.upgradeTargetId) {
         const worldItem = game.items?.get(i.system.upgradeTargetId);
-        if (worldItem && worldItem.system?.assetType === "asset") {
+        if (worldItem && worldItem.system?.assetType === (i.system.assetType === "mebhaigl" ? "mebhaigl" : "asset")) {
           potentialUpgrade = { id: worldItem.id, name: worldItem.name, system: worldItem.system,
             pills: Object.entries(worldItem.system.stats ?? {}).filter(([,v]) => v !== null && v !== 0).map(([s,v]) => ({ label: STAT_SHORT[s], cost: Math.abs(v) })) };
         }
@@ -1954,7 +1996,10 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
         id: i.id, name: i.name, system: i.system,
         isGM: state._isGM, canRoll: state._canRoll,
         isBlocked: blockedIds.has(i.id),
-        isResource: i.system.assetType === "resource",
+        isFeature: !!ASSET_TYPES[i.system.assetType]?.isFeature,
+        featureLabel: { resource: "Resource", trait: "Trait" }[i.system.assetType] ?? "",
+        featureIcon:  { resource: "fas fa-seedling", trait: "fas fa-star" }[i.system.assetType] ?? "",
+        isMebhaigl: i.system.assetType === "mebhaigl",
         unitSlots,
         garrisonedUnits: unitSlots > 0 ? (garrisonedByAsset.get(i.id) ?? []) : [],
         journalId: i.system.journalId ?? "",
@@ -1976,7 +2021,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
     }
 
     const wipAssets = provItems
-      .filter(i => ["asset","unit"].includes(i.system.assetType) && !i.system.buildState?.active && !upgradeItemIds.has(i.id))
+      .filter(i => ["asset","unit","mebhaigl"].includes(i.system.assetType) && !i.system.buildState?.active && !upgradeItemIds.has(i.id))
       .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
       .map(i => {
         const isMuster = i.system.assetType === "unit";

@@ -1,6 +1,6 @@
 // scripts/index.js — Kingdom Manager module entry point
 
-import { revealIntel, createObstacle, captureAgent } from "./intrigue.js";
+import { revealIntel, createObstacle, agentMishap } from "./intrigue.js";
 import { KingdomActorData }                          from "./models/KingdomActor.js";
 import { AssetItemData, TERRAIN_TYPES, ASSET_TYPES } from "./models/AssetItem.js";
 import { KingdomSheet }                              from "./sheets/KingdomSheet.js";
@@ -108,7 +108,7 @@ Hooks.once("ready", () => {
   async function handle(data) {
     if (data.action === "revealIntel") return revealIntel(data);
     if (data.action === "createObstacle") return createObstacle(data);
-    if (data.action === "captureAgent") return captureAgent(data);
+    if (data.action === "agentMishap") return agentMishap(data);
     if (data.action === "updateItem") {
       const item = game.actors.get(data.actorId)?.items.get(data.itemId);
       if (item) await item.update(data.updates);
@@ -124,6 +124,18 @@ Hooks.once("ready", () => {
       if (actor) await actor.update(data.actorUpdates);
     }
   }
+
+  // A Mebhaighl source must fit its province's remaining magic: when a building (or a terrain change) takes magic
+  // away, the active GM lowers sources that no longer fit. One client only, one run at a time.
+  let capQueue = Promise.resolve();
+  const enforceCaps = (item) => {
+    if (item.type !== "kingdom-manager.asset" || item.parent?.type !== "kingdom-manager.kingdom") return;
+    if (game.user !== game.users.activeGM) return;
+    const actor = item.parent;
+    capQueue = capQueue.then(() => actor.system.enforceMebhaighlCaps()).catch(err => console.error("Kingdom Manager | Mebhaighl cap", err));
+  };
+  Hooks.on("createItem", enforceCaps);
+  Hooks.on("updateItem", enforceCaps);
 
   game.socket.on("module.kingdom-manager", (data) => {
     if (data.action === "intelResult") {

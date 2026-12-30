@@ -21,12 +21,7 @@ export function registerHelpers() {
 
   // Math helpers
   Handlebars.registerHelper("add",   (...args) => args.slice(0,-1).reduce((s,v) => s + (Number(v)||0), 0));
-  Handlebars.registerHelper("sub",   (a, b) => a - b);
-  Handlebars.registerHelper("mul",   (a, b) => a * b);
-  Handlebars.registerHelper("div",   (a, b) => b !== 0 ? a / b : 0);
   Handlebars.registerHelper("abs",   (a)    => Math.abs(a));
-  Handlebars.registerHelper("round", (a)    => Math.round(a));
-  Handlebars.registerHelper("min",   (a, b) => Math.min(a, b));
   Handlebars.registerHelper("max",   (a, b) => Math.max(a, b));
   Handlebars.registerHelper("lt",    (a, b) => a < b);
   Handlebars.registerHelper("gt",    (a, b) => a > b);
@@ -64,14 +59,6 @@ export function registerHelpers() {
       });
   });
 
-  // Return list of stat keys where headroom < 0
-  Handlebars.registerHelper("overrunStats", (headroom) => {
-    if (!headroom) return [];
-    return Object.entries(headroom)
-      .filter(([, v]) => v < 0)
-      .map(([k]) => k);
-  });
-
   // Check if all build checks are passed
   Handlebars.registerHelper("allPassed", (checks) => {
     if (!checks?.length) return false;
@@ -79,9 +66,6 @@ export function registerHelpers() {
   });
 
   Handlebars.registerHelper("parseTurnTag", (entry) => parseLogEntry(entry));
-
-  // Reverse index helper for log (log is reversed for display, so index needs inverting)
-  Handlebars.registerHelper("reverseIndex", (idx, len) => len - 1 - idx);
 
   // One obstacle row (province lists and the "outside the domain" list). Context: buildObstacleRow in KingdomSheet.js.
   Handlebars.registerPartial("km-obstacle-row", `<div class="km-obstacle-row" data-item-id="{{id}}">
@@ -127,7 +111,7 @@ export function registerHelpers() {
 <div class="km-potential-upgrade-block" id="upgpot-{{id}}" style="display:none;">\
 <div class="km-asset-row km-potential-upgrade-row">\
 {{#if potentialUpgrade.system.isUnit}}<i class="{{unitTypeIcon potentialUpgrade.system.unitType}} km-unit-type-icon" aria-hidden="true"></i>{{/if}}\
-<span class="km-asset-name km-upgrade-icon"><i class="fas fa-arrow-circle-up" aria-hidden="true"></i> {{potentialUpgrade.name}}</span>\
+<span class="km-asset-name km-upgrade-icon"><i class="fas fa-arrow-circle-up" aria-hidden="true"></i> {{potentialUpgrade.name}}{{#if potentialUpgrade.system.isMebhaigl}} · level {{potentialUpgrade.system.level}}{{/if}}</span>\
 <div class="km-asset-pills">\
 {{#if potentialUpgrade.system.isUnit}}\
 {{#each potentialUpgrade.pills}}<span class="km-pill km-pill-upk">{{label}} -{{cost}}</span>{{/each}}\
@@ -175,7 +159,7 @@ export function registerHelpers() {
   Handlebars.registerPartial("km-upgrade-wip", `\
 <div class="km-asset-row km-asset-wip km-upgrade-row" data-item-id="{{id}}">\
 {{#if system.isUnit}}<i class="{{unitTypeIcon system.unitType}} km-unit-type-icon" aria-hidden="true"></i>{{/if}}\
-<span class="km-asset-name"><i class="fas fa-arrow-circle-up km-upgrade-icon" aria-hidden="true"></i> {{name}}</span>\
+<span class="km-asset-name"><i class="fas fa-arrow-circle-up km-upgrade-icon" aria-hidden="true"></i> {{name}}{{#if system.isMebhaigl}} · level {{system.level}}{{/if}}</span>\
 <div class="km-asset-pills">\
 {{#if system.isUnit}}\
 {{#each pills}}<span class="km-pill km-pill-upk">{{label}} -{{cost}}</span>{{/each}}\

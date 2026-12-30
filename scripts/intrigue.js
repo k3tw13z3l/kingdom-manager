@@ -175,7 +175,7 @@ function kingdomProvincesAll(actor) {
  * Everything a successful espionage operation can uncover. Entries are stored by id, so labels can change freely.
  * `pick` = reveal random not-yet-known items of the target (assetType / unitTypes) instead of free text.
  */
-export const KIND_DEFS = {
+const KIND_DEFS = {
   allies:           { label: "Embassies, treaties & allies" },
   "physical-assets": { label: "Unknown physical assets", noun: "physical assets", pick: { assetType: "asset" } },
   "resource-assets": { label: "Unknown resource assets", noun: "resource assets", pick: { assetType: "resource" } },
@@ -197,26 +197,26 @@ export const SECRET_KINDS = {
 };
 
 /** Display label for a stored kind — falls back to the raw text for entries saved before kinds had ids. */
-export function kindLabel(kind) {
+function kindLabel(kind) {
   return KIND_DEFS[kind]?.label ?? kind;
 }
 
 const STAT_ORDER = ["military", "wealth", "social", "magic"];
 
 /** What an observer learns about one of the target's items — a frozen copy, not a live link. */
-export function snapshotItem(item, target) {
+function snapshotItem(item, target) {
   const d = item.system;
   const nz = o => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v));
   const snap = { assetType: d.assetType, stats: nz(d.stats), upkeep: nz(d.upkeep) };
   if (d.assetType === "unit") snap.unitType = d.unitType;
-  if (d.assetType === "asset" || (d.assetType === "unit" && d.unitType === "army")) snap.level = d.level;
+  if (d.assetType === "asset" || d.assetType === "mebhaigl" || (d.assetType === "unit" && d.unitType === "army")) snap.level = d.level;
   if (d.devCost) snap.devCost = d.devCost;
   const prov = target.items.get(d.provinceId);
   if (prov) snap.province = prov.name;
   return snap;
 }
 
-export function snapshotSummary(snap = {}) {
+function snapshotSummary(snap = {}) {
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const pill = (o, sign) => STAT_ORDER.filter(k => o?.[k]).map(k => `${cap(k)} ${sign === "-" ? "−" : (o[k] > 0 ? "+" : "−")}${Math.abs(o[k])}`);
   const bits = [cap(snap.unitType ?? snap.assetType ?? "")];
@@ -264,13 +264,14 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
   const when   = source.system.turn.label || `T${turn}`;   // the calendar date shown in the turn log
   const secrets = foundry.utils.deepClone(source.system.intrigue.secrets ?? []);
   const known = secrets.filter(x => x.targetActor === target.id && x.itemId);
+  const before = secrets.length;
+  const refreshed = [];
   let added = 0, updated = 0;
 
   if (mode === "discover") {
     // One random list per operation: every not-yet-known item, relation or secret slot the operation can reveal.
     // The GM client draws from it, so players never see the candidates (or choose what they find).
     const knownIds   = new Set(known.map(x => x.itemId));
-    const knownAlly  = new Set(secrets.filter(x => x.targetActor === target.id && x.kind === "allies").map(x => x.name));
     const candidates = [];
     for (const kind of SECRET_KINDS[op.action]) {
       const rule = KIND_DEFS[kind].pick;
@@ -283,12 +284,8 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
           if (provinceId && d.provinceId !== provinceId) continue;
           candidates.push({ kind, item: i });
         }
-      } else if (kind === "allies") {
-        if (provinceId) continue;                                   // embassies and treaties belong to the whole domain
-        for (const r of target.system.intrigue?.relations ?? [])
-          if (!knownAlly.has(r.name)) candidates.push({ kind, relation: r });
       } else {
-        candidates.push({ kind, written: true });                   // no stored data: the GM writes it
+        candidates.push({ kind, written: true });                   // relationships, allies, rulers, trade …: the GM writes it
       }
     }
     const take = Math.min(count, candidates.length);
@@ -299,10 +296,8 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
       const base = { id: foundry.utils.randomID(), targetActor: target.id, kind: c.kind, agent: op.agent ?? "", learnedAt: turn, turn: when };
       if (c.item) {
         secrets.push({ ...base, targetProvince: c.item.system.provinceId ?? "", text: "", itemId: c.item.id, name: c.item.name, snapshot: snapshotItem(c.item, target) });
-      } else if (c.relation) {
-        secrets.push({ ...base, targetProvince: "", text: `${RELATION_LEVELS[c.relation.level] ?? "?"} relations`, itemId: "", name: c.relation.name, snapshot: {} });
       } else {
-        const text = await askGMToWrite(`${KIND_DEFS[c.kind].label} — ${target.name}`, op.target);
+        const text = await askGMToWrite(`${KIND_DEFS[c.kind].label} — ${target.name}`, op.target, writeHints(c.kind, target));
         if (text === null) return;                          // the GM declined: nothing is paid out, the operation can be redone
         if (text) secrets.push({ ...base, targetProvince: provinceId, text, itemId: "", name: "", snapshot: {} });
         else continue;
@@ -318,6 +313,7 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
       else entry.snapshot = { ...entry.snapshot, destroyed: true };
       entry.learnedAt = turn;
       entry.turn = when;
+      refreshed.push(entry.name);
       updated++;
     }
   }
@@ -325,7 +321,13 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
   // Mark the operation paid out in the same write, so it can't be claimed twice
   const ops = foundry.utils.deepClone(source.system.intrigue.ops);
   ops.find(o => o.id === opId).revealed = true;
-  await source.update({ "system.intrigue.secrets": secrets, "system.intrigue.ops": ops });
+  // The source's log says what came out of it (secrets stay visible to the source only)
+  const tag = `[T${turn}${source.system.turn.label ? `|${source.system.turn.label}` : ""}]`;
+  const logLines = mode === "discover"
+    ? secrets.slice(before).map(x => `${tag} Secret uncovered in ${target.name}: ${secretLine(x)}`)
+    : refreshed.length ? [`${tag} Rescouted ${target.name}: ${refreshed.join(", ")}`] : [];
+  await source.update({ "system.intrigue.secrets": secrets, "system.intrigue.ops": ops,
+    ...(logLines.length ? { "system.turn.log": [...(source.system.turn.log ?? []), ...logLines] } : {}) });
 
   const text = mode === "discover"
     ? (added ? `Your agents uncovered ${added} secret${added > 1 ? "s" : ""} of ${target.name}.` : `Nothing new to uncover in ${target.name}.`)
@@ -335,12 +337,31 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
   return { added, updated };
 }
 
+/** What the GM may want to look at while writing a secret of this kind. */
+function writeHints(kind, target) {
+  if (kind === "allies") {
+    const rels = (target.system.intrigue?.relations ?? []).map(r => `${r.name} (${RELATION_LEVELS[r.level] ?? "?"})`);
+    return rels.length ? `${target.name}'s relations: ${rels.join(", ")}` : "";
+  }
+  if (kind === "rulers") {
+    const rulers = (target.system.rulers ?? []).map(r => r.name);
+    return rulers.length ? `${target.name}'s rulers: ${rulers.join(", ")}` : "";
+  }
+  return "";
+}
+
+/** One-line description of a discovered secret, for the turn log. */
+function secretLine(x) {
+  return x.itemId ? `${x.name} (${kindLabel(x.kind)}) — ${snapshotSummary(x.snapshot)}` : `${kindLabel(x.kind)}: ${x.text}`;
+}
+
 /** The GM writes a secret that has no stored data behind it. Resolves to the text, "" for none, or null if the GM cancels. */
-async function askGMToWrite(title, context) {
+async function askGMToWrite(title, context, hint = "") {
   const esc = foundry.utils.escapeHTML ?? (t => t);
   const res = await foundry.applications.api.DialogV2.prompt({
     window: { title: `Reveal: ${title}` },
     content: `<p style="font-size:12px;">${esc(context ?? "")}</p>
+      ${hint ? `<p class="hint" style="font-size:11px;">${esc(hint)}</p>` : ""}
       <div class="form-group"><label>What do the agents uncover?</label><textarea name="text" rows="4" style="width:100%"></textarea></div>`,
     ok: { label: "Reveal", callback: (e, btn) => btn.form.elements.text.value.trim() },
     rejectClose: false,
@@ -477,11 +498,13 @@ export function discoveredTargets(source, targetId, actionKey, provinceId = "") 
 
 
 /**
- * A failed operation costs its agent. Failure: the agent is captured — a "Captured!" obstacle on the source kingdom blocks
- * it until it is freed (resolve the obstacle). Critical failure: the agent is killed and removed.
+ * A failed operation costs its agent, by how far the roll missed the DC:
+ *   under 5    → a setback (+1; each order is later ignored on a d6 of the setback or less)
+ *   5 to 9     → captured: a "Captured!" obstacle on the source kingdom blocks the agent until it is freed
+ *   10 or more → killed and removed
  * Runs on the GM client (players cannot write to the source kingdom's items).
  */
-export async function captureAgent({ sourceId, opId, userId = null }) {
+export async function agentMishap({ sourceId, opId, userId = null }) {
   const source = game.actors.get(sourceId);
   const op = source?.system.intrigue?.ops.find(o => o.id === opId);
   if (!op || op.captured || !["failure", "critFailure"].includes(op.outcome)) return;
@@ -496,6 +519,8 @@ export async function captureAgent({ sourceId, opId, userId = null }) {
   const tag = `[T${tt.number}${tt.label ? `|${tt.label}` : ""}]`;
   const ops = foundry.utils.deepClone(source.system.intrigue.ops);
   ops.find(o => o.id === opId).captured = true;
+  const miss = op.miss ?? 0;
+  const mishap = miss >= 10 ? "kill" : miss >= 5 ? "capture" : "setback";
   // A manual target has no kingdom attached: find it from the typed target or from where the agent was posted
   let targetActor = game.actors.get(op.targetActor);
   let provinceName = targetActor?.items.get(op.targetProvince)?.name ?? "";
@@ -505,14 +530,19 @@ export async function captureAgent({ sourceId, opId, userId = null }) {
   }
   const where = provinceName || targetActor?.name || agent.system.location || "";
   const kind  = agent.system.unitType ?? "agent";
-  let line, targetLine;
+  let line, targetLine = null;
 
-  if (op.outcome === "critFailure") {
+  if (mishap === "kill") {
     const name = agent.name;
     await agent.delete();
     line = `${tag} ${name} was killed on a failed ${intrigueAction(op.action)?.label ?? "operation"} and is lost.`;
     targetLine = `We caught and killed an enemy ${kind}, ${name}, of ${source.name}${where ? ` in ${where}` : ""}.`;
     notify(`${name} was killed. The unit is gone.`);
+  } else if (mishap === "setback") {
+    const setback = (agent.system.setback ?? 0) + 1;
+    await agent.update({ "system.setback": setback });
+    line = `${tag} ${agent.name} suffers a setback (setback ${setback}).`;
+    notify(`${agent.name} suffers a setback: orders are now ignored on a d6 of ${setback} or less.`);
   } else {
     const roll = await new Roll("1d4").evaluate();
     await roll.toMessage({
@@ -532,6 +562,7 @@ export async function captureAgent({ sourceId, opId, userId = null }) {
   }
   await source.update({ "system.intrigue.ops": ops, "system.turn.log": [...(source.system.turn.log ?? []), line] });
   // The target domain's log records what its people did
+  if (!targetLine) return;                                   // a setback is the source's own business
   if (targetActor && targetActor.id !== source.id) {
     try {
       const t = targetActor.system.turn;

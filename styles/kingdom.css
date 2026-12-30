@@ -277,7 +277,6 @@
 .km-province-stats      { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .km-province-base-stats { display: flex; flex-wrap: wrap; gap: 2px; }
 .km-province-totals     { display: flex; flex-wrap: wrap; gap: 2px; margin-left: auto; padding-left: 10px; border-left: 1px solid #d4cfc8; }
-.km-province-actions { display: flex; gap: 4px; margin-left: auto; }
 
 .km-dev-wrap  { display: flex; align-items: center; gap: 5px; }
 .km-dev-label { font-size: 11px; color: var(--km-text-secondary); }
@@ -388,7 +387,7 @@
   font-size: 12px;
 }
 /* Plain cells only — tags, pills and badges keep their own colours (same look as stationed units in a province) */
-.kingdom-manager .km-unit-row span:not(.km-unit-agent-tag):not(.km-unit-feature):not(.km-pill):not(.km-badge):not(.km-desc-toggle) { color: var(--km-text); background: transparent; }
+.kingdom-manager .km-unit-row span:not(.km-unit-agent-tag):not(.km-unit-feature):not(.km-unit-setback):not(.km-pill):not(.km-badge):not(.km-desc-toggle) { color: var(--km-text); background: transparent; }
 .km-unit-name { font-weight: 600; }
 .km-unit-loc  { color: #888888 !important; font-size: 11px; }
 
@@ -961,6 +960,12 @@ button.km-domain-turn-btn:hover { background: #eceae5; }
   margin-top: 2px;
 }
 
+.km-unit-setback {
+  display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 99px; font-weight: 500; margin-top: 2px;
+  background: #fbe3df; color: #8a2a1c;
+}
+.km-dark .km-unit-setback { background: #4a2420 !important; color: #f0b3a8 !important; }
+
 /* ── Unit slots pill ──────────────────────────────────────────────────────── */
 .km-pill-slots {
   background: #EAF3DE;
@@ -1129,7 +1134,7 @@ button.km-domain-turn-btn:hover { background: #eceae5; }
 .km-dark .km-obstacle-row                 { border-color: #383840 !important; background: transparent; }
 .km-dark .km-obstacle-row:hover           { background: #262630 !important; }
 .km-dark .km-unit-row                     { background: #28282e !important; border-color: #383840 !important; color: #dddad4 !important; }
-.km-dark .km-unit-row span:not(.km-unit-agent-tag):not(.km-unit-feature):not(.km-pill):not(.km-badge):not(.km-desc-toggle) { color: #dddad4 !important; background: transparent !important; }
+.km-dark .km-unit-row span:not(.km-unit-agent-tag):not(.km-unit-feature):not(.km-unit-setback):not(.km-pill):not(.km-badge):not(.km-desc-toggle) { color: #dddad4 !important; background: transparent !important; }
 .km-dark .km-unit-row:hover                 { background: #303038 !important; }
 
 /* Text colors */
@@ -1218,13 +1223,10 @@ button.km-domain-turn-btn:hover { background: #eceae5; }
 .km-dark .km-col-side                    { background: transparent; }
 .km-dark .km-col-side .km-card           { background: #28282e !important; border-color: #404045 !important; }
 .km-dark .km-header                      { background: #1e1e22 !important; border-color: #404045 !important; }
-.km-dark .km-header-name                 { color: #dddad4 !important; }
-.km-dark .km-header-motto                { color: #9a9690 !important; }
 .km-dark .km-turn-badge                  { background: #333338 !important; border-color: #404045 !important; color: #dddad4 !important; }
 .km-dark .km-rulers-row                  { background: transparent; }
 .km-dark .km-heraldry-img                { filter: brightness(0.85); }
 .km-dark .km-heraldry-wrap               { background: #222228 !important; border-color: #404045 !important; }
-.km-dark .km-heraldry-motto              { color: #9a9690 !important; background: #222228 !important; }
 .km-dark .km-log-entries                 { background: #1a1a1e !important; }
 .km-dark .km-log-row                     { color: #9a9690 !important; border-color: #383840 !important; }
 /* Drop zones */

@@ -1,6 +1,6 @@
 // scripts/sheets/AssetSheet.js
 
-import { TERRAIN_TYPES, ASSET_TYPES, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL } from "../models/AssetItem.js";
+import { TERRAIN_TYPES, ASSET_TYPES, SECRECY_LEVELS, MEBHAIGL_MAX_LEVEL, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL } from "../models/AssetItem.js";
 
 const { ItemSheetV2 }               = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -24,6 +24,12 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
     // Skip isAgent — handled by direct change listener
     if (data.system !== undefined) delete data.system.isAgent;
+
+    // A Mebhaighl source never exceeds the magic its province has left
+    if (this.item.system.assetType === "mebhaigl" && data.system?.level !== undefined) {
+      const { mebhaighlCap } = this._mebhaighlLimits();
+      data.system.level = Math.max(0, Math.min(mebhaighlCap, Math.round(Number(data.system.level) || 0)));
+    }
 
     // Choosing a named obstacle type fixes the stat it is checked against
     if (OBSTACLE_TYPES[data.system?.obstacleType]?.stat)
@@ -174,6 +180,17 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
 
 
+  /** The highest level this Mebhaighl source may have: 5, or the magic its province has left if that is less. */
+  _mebhaighlLimits() {
+    const actor = this.item.parent;
+    let mebhaighlCap = MEBHAIGL_MAX_LEVEL, provinceMagic = null;
+    if (actor?.system.computeState) {
+      const prov = actor.system.computeState(actor.items.contents).provinces.find(p => p.id === this.item.system.provinceId);
+      if (prov) { provinceMagic = prov.magicRemaining; mebhaighlCap = Math.min(MEBHAIGL_MAX_LEVEL, prov.magicRemaining); }
+    }
+    return { mebhaighlCap, provinceMagic };
+  }
+
   async _prepareContext(options) {
     const ctx        = await super._prepareContext(options);
     const sys        = this.item.system;
@@ -182,8 +199,13 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const isObstacle  = sys.assetType === "obstacle";
     const isAsset     = sys.assetType === "asset";
     const isResource  = sys.assetType === "resource";
+    const isMebhaigl  = sys.assetType === "mebhaigl";
+    const isTrait     = sys.assetType === "trait";
+    const isBuilt     = isAsset || isMebhaigl;     // built through checks, with a contribution and upkeep
+    const isFeature   = isResource || isMebhaigl || isTrait;
+    const hasSecrecy  = !isProvince && !isObstacle;
     const isArmyUnit  = isUnit && sys.unitType === "army";
-    const canUpgrade  = isAsset || (isUnit && sys.unitType !== "army");
+    const canUpgrade  = isAsset || sys.assetType === "mebhaigl" || (isUnit && sys.unitType !== "army");
 
     const terrainOptions = Object.entries(TERRAIN_TYPES).map(([key, t]) => ({
       value: key,
@@ -275,7 +297,9 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ...ctx,
       item:               this.item,
       system:             sys,
-      isProvince, isUnit, isObstacle, isAsset, isResource, isArmyUnit, canUpgrade,
+      isProvince, isUnit, isObstacle, isAsset, isBuilt, isResource, isMebhaigl, isTrait, isFeature, hasSecrecy, isArmyUnit, canUpgrade,
+      ...(isMebhaigl ? this._mebhaighlLimits() : {}),
+      secrecyOptions: Object.entries(SECRECY_LEVELS).map(([value, label]) => ({ value, label })),
       experienceOptions,
       terrainOptions,
       assetTypeOptions,
