@@ -43,6 +43,9 @@
   gap: 12px;
   padding: 12px;
   min-height: 100%;
+  /* The window content is a flex column: without this the sheet is squeezed to the window height and its bottom
+     padding ends up under the overflowing cards, so the last cards touch the window's edge when scrolled down. */
+  flex-shrink: 0;
   color: var(--km-text);
 }
 
