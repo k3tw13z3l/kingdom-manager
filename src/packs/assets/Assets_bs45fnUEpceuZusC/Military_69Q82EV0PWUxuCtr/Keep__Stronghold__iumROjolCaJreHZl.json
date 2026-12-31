@@ -42,7 +42,7 @@
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "A small fortified stronghold is build in the province, giving the population in the surrounding area a sense of security. If it's garrisoned it is a fortification in Warfare. It has place for 3 Units.\nThis keep is created by the realm spell 'Stronghold' and cannot be upgraded but also has no development penalty.",
+    "description": "A small fortified stronghold is built in the province, giving the population in the surrounding area a sense of security. If it's garrisoned it is a fortification in Warfare. It has place for 3 Units.\nThis keep is created by the realm spell 'Stronghold' and cannot be upgraded but also has no development penalty.",
     "location": "",
     "obstacleLevel": 1,
     "secrecy": "minor",

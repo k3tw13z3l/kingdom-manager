@@ -43,7 +43,7 @@
     "unitFeatureBonus": 6,
     "skipChecks": false,
     "journalId": "",
-    "description": "Whether ninja, zealot, sniper, or elite squad of special operatives, this agent is trained to get past the outer screen of bodyguards and pickets to make an attack on an opposing Agent or Hero.\n\nDC 15+guardsman bonus[var]+bodyguard[5].\n\nCheck: +6+mil; Dmg: 18d6+(2xmil_bonus)d6.",
+    "description": "Whether ninja, zealot, sniper, or elite squad of special operatives, this agent is trained to get past the outer screen of bodyguards and pickets to make an attack on an opposing Agent or Hero.\n\nDC 15+guardsman bonus[var]+bodyguard[5].\n\nCheck: +6+mil; Dmg: 18d6+(2xmil_bonus)d6.",
     "location": "",
     "obstacleLevel": 1,
     "secrecy": "vital",

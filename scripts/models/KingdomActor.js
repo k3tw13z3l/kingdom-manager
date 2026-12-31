@@ -1,10 +1,6 @@
 // scripts/models/KingdomActor.js
 
-import { STATS, MEBHAIGL_MAX_LEVEL, canGarrison } from "./AssetItem.js";
-
-function zeroStats() {
-  return { military: 0, wealth: 0, social: 0, magic: 0 };
-}
+import { STATS, MEBHAIGL_MAX_LEVEL, canGarrison, zeroStats } from "./AssetItem.js";
 
 function addStats(target, source, abs = false) {
   for (const stat of STATS) {
@@ -102,9 +98,6 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
   computeState(items) {
     const provinces        = this._indexProvinces(items);
     const blockedIds       = this._collectBlockedIds(items);
-    const provinceNameById = Object.fromEntries(
-      Object.entries(provinces).map(([id, p]) => [id, p.item.name])
-    );
     const ratings = zeroStats();
     const upkeep  = zeroStats();
 

@@ -37,13 +37,8 @@ Hooks.once("init", () => {
     }
   };
 
-  // Patch Actor.prototype right here in init so it is in place
-  // before dnd5e's own init and before setupGame runs.
-  // Define sourcedItems on Actor.prototype — dnd5e will override this on Actor5e,
-  // but we also patch prepareData to stamp it on instances.
-
-
-  // Also patch prepareData to stamp STUB on kingdom actor instances directly
+  // dnd5e's `sourcedItems` getter breaks on actor types that are not its own: prepareData stamps a no-op STUB
+  // on every kingdom actor instance, which overrides that prototype getter
   const _origPrepareData = Actor.prototype.prepareData;
   Actor.prototype.prepareData = function() {
     _origPrepareData.call(this);
@@ -65,7 +60,7 @@ Hooks.once("init", () => {
     config:  true,
     type:    Boolean,
     default: false,
-    onChange: (value) => applyDarkMode(value),
+    onChange: () => rerenderOpenSheets(KingdomSheet, AssetSheet),   // _onRender applies the class
   });
 
   game.settings.register("kingdom-manager", "showMoveCost", {
@@ -91,12 +86,10 @@ Hooks.once("setup", () => {
   };
 });
 
-function applyDarkMode(enabled) {
-  // Re-render all open kingdom/asset sheets — _onRender applies the class
-  for (const app of Object.values(foundry.applications.instances ?? {})) {
-    if (app instanceof KingdomSheet || app instanceof AssetSheet) {
-      app.render();
-    }
+/** Re-render every open sheet of these classes (`foundry.applications.instances` is a Map of the open windows). */
+function rerenderOpenSheets(...sheetClasses) {
+  for (const app of foundry.applications.instances.values()) {
+    if (sheetClasses.some(cls => app instanceof cls)) app.render();
   }
 }
 
@@ -104,7 +97,7 @@ Hooks.once("ready", () => {
   // The Kingdom Assets compendium's index, with the fields an upgrade suggestion shows
   // (a kingdom sheet that is already open then shows the suggestions it could not show before)
   loadAssetIndex()
-    .then(() => { for (const app of foundry.applications.instances.values()) if (app instanceof KingdomSheet) app.render(); })
+    .then(() => rerenderOpenSheets(KingdomSheet))
     .catch(err => console.error("Kingdom Manager | compendium index", err));
 
   // GM-side requests run one after another: a player's update and the reveal that depends on it

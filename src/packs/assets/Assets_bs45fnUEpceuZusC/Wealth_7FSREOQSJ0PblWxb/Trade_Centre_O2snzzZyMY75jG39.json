@@ -1,6 +1,6 @@
 {
   "folder": "7FSREOQSJ0PblWxb",
-  "name": "Trade Center",
+  "name": "Trade Centre",
   "type": "kingdom-manager.asset",
   "flags": {
     "dnd5e": {
@@ -42,7 +42,7 @@
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "The merchants of this location have traveled far and wide to find exotic wares and the produce of distant lands. The trade brings great wealth to the Domain, and almost anything desired can be found here by a inquisitive buyer.",
+    "description": "The merchants of this location have travelled far and wide to find exotic wares and the produce of distant lands. The trade brings great wealth to the Domain, and almost anything desired can be found here by an inquisitive buyer.",
     "location": "",
     "obstacleLevel": 1,
     "secrecy": "minor",

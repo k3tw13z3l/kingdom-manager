@@ -167,4 +167,4 @@ Any asset can be linked to a journal entry by dragging a journal entry onto the 
 
 ## License
 
-This module is released under the MIT License. The rules mechanics are based on *An Echo Resounding* by Kevin Crawford (Sine Nomine Publishing) and some things especially the magic/vs developmnet part from birthright.
+This module is released under the MIT License. The rules mechanics are based on *An Echo Resounding* by Kevin Crawford (Sine Nomine Publishing) and some things especially the magic/vs development part from birthright.

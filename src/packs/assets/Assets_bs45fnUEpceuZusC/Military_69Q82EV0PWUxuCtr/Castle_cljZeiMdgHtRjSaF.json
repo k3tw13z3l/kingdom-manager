@@ -41,7 +41,7 @@
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "A castle protects the people leaving near it. Giving the population in the surrounding area a sense of security. If it's garrisoned it is a fortification in Warfare. It has place for 3 Units.",
+    "description": "A castle protects the people living near it. Giving the population in the surrounding area a sense of security. If it's garrisoned it is a fortification in Warfare. It has place for 3 Units.",
     "location": "",
     "unitType": "army",
     "skipChecks": false,

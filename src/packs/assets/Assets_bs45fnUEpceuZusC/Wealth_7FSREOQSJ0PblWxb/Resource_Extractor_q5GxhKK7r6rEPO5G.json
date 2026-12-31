@@ -44,7 +44,7 @@
     "unitFeatureBonus": 0,
     "skipChecks": false,
     "journalId": "",
-    "description": "The raw materials of a Resource location are valuable, but this camp or  processing facility improves the local workings and increases the Wealth  produced by the site.",
+    "description": "The raw materials of a Resource location are valuable, but this camp or processing facility improves the local workings and increases the Wealth produced by the site.",
     "location": "",
     "obstacleLevel": 1,
     "secrecy": "minor",

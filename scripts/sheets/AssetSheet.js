@@ -100,7 +100,7 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       const wc = this.element.querySelector(".window-content") ?? this.element.closest(".window-content");
       if (wc) wc.style.background = bg;
       this.element.style.background = dark ? "rgb(11, 10, 19)" : "";
-    } catch(e) {}
+    } catch (e) { console.warn("Kingdom Manager | dark mode", e); }   // styling only: never stop the render
 
     // A journal link saved as the journal's name (older bug) is turned back into its id
     const journal = findJournal(this.item.system.journalId);

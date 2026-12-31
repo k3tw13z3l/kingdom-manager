@@ -94,8 +94,12 @@ const sumAbs = o => Object.values(o ?? {}).reduce((n, v) => n + Math.abs(Number(
 /** Base DC of the secrets operations. They have no stat choice: base + domain Social + garrison and counter-agent units − atrocity. */
 export const SECRET_BASE_DC = { "minor-secrets": 12, "major-secrets": 14, "vital-secrets": 14 };
 
-/** The unit types that count as the target's garrison: garrison units always, army units once housed in a building. */
-const GARRISON_TYPES = ["army", "garrison"];
+/**
+ * The fighting unit types: they count as the target's garrison (garrison units always, army units once housed in a
+ * building), and they are the "enemy units" the unit operations aim at. Keep in step with GARRISON_UNIT_TYPES
+ * in models/AssetItem.js (this file has no imports, so its tests load without Foundry).
+ */
+const FIGHTING_UNITS = ["army", "garrison"];
 
 /** A unit's own whereabouts: stationed in the province, or located by its name (the free-text location). */
 const stationedIn = (d, prov) => d.provinceId === prov.id || (d.location ?? "").trim().toLowerCase() === prov.name?.trim().toLowerCase();
@@ -116,7 +120,7 @@ function unitsIn(actor, prov, types) {
 function garrisonUnits(actor, state, prov) {
   return actor.items.filter(i => {
     const d = i.system;
-    if (d.assetType !== "unit" || !d.buildState?.active || !GARRISON_TYPES.includes(d.unitType)) return false;
+    if (d.assetType !== "unit" || !d.buildState?.active || !FIGHTING_UNITS.includes(d.unitType)) return false;
     const housed = state.garrisonedUnitIds.has(i.id);
     if (d.unitType === "army" && !housed) return false;
     if (!prov) return true;
@@ -224,7 +228,7 @@ const KIND_DEFS = {
   "physical-assets": { label: "Unknown physical assets", noun: "physical assets", pick: { assetType: "asset" } },
   "resource-assets": { label: "Unknown resource assets", noun: "resource assets", pick: { assetType: "resource" } },
   "minor-trade":     { label: "Minor trade secret", treasury: "1" },
-  "army-units":      { label: "Army units",             noun: "army units",      pick: { assetType: "unit", unitTypes: ["army", "garrison"] } },
+  "army-units":      { label: "Army units",             noun: "army units",      pick: { assetType: "unit", unitTypes: FIGHTING_UNITS } },
   "agents":          { label: "Unknown agents",         noun: "agents",          pick: { assetType: "unit", unitTypes: ["spy", "assassin", "bodyguard", "merchant"] } },
   "mebhaighl-sources": { label: "Unknown Mebhaighl sources", noun: "Mebhaighl sources", pick: { assetType: "mebhaigl", minLevel: 1 } },   // level 0 is no source
   "custom-assets":   { label: "Custom assets / Mebhaighl sources" },
@@ -274,7 +278,7 @@ function secretLabel(x) {
   return note ? `${kindLabel(x.kind)} (${note})` : kindLabel(x.kind);
 }
 
-const STAT_ORDER = ["military", "wealth", "social", "magic"];
+const STAT_ORDER = Object.keys(STAT_NAMES);
 
 /** What an observer learns about one of the target's items — a frozen copy, not a live link. */
 function snapshotItem(item, target) {
@@ -549,7 +553,6 @@ export function knownBuildings(source, target, provinceId) {
     && (!provinceId || i.system.provinceId === provinceId)).map(i => ({ id: i.id, name: i.name }));
 }
 
-export const OBSTACLE_STAT_LABEL = { military: "Military", wealth: "Wealth", social: "Social", magic: "Magic" };
 
 /**
  * GM-side: create the obstacle a successful sabotage operation causes on the target kingdom, in the target
@@ -574,7 +577,7 @@ export async function createObstacle({ sourceId, opId, variant, buildingId = "",
     if (!blocked) return notify("Choose a building you have discovered in that province.");
   }
 
-  const label = `${OBSTACLE_STAT_LABEL[v.stat]} (${v.name})`;
+  const label = `${STAT_NAMES[v.stat]} (${v.name})`;
   // A visible die roll, whispered to the player who ran the operation and the GMs (the target must not learn who did it)
   const roll = await new Roll("1d4").evaluate();
   const level = roll.total;
@@ -598,9 +601,7 @@ export async function createObstacle({ sourceId, opId, variant, buildingId = "",
   notify(`Your agents caused a ${blocked ? `${v.name} obstacle on ${blocked.name}` : label + " obstacle"} in ${province.name} (level ${level}).`);
 }
 
-/** Operations that aim at one of the target's units / buildings, and which kind of discovered item fits. */
-/** The unit operations aim at fighting forces; discovered agents (spies, bodyguards …) are not "enemy units". */
-const FIGHTING_UNITS = ["army", "garrison"];
+/** Operations that aim at one of the target's units / buildings, and which kind of discovered item fits (discovered agents are not "enemy units"). */
 const TARGET_ITEM_TYPES = { "sap-morale": ["unit"], "desertion": ["unit"], "switch-side": ["unit"], "sabotage-bldg": ["asset"] };
 
 /**

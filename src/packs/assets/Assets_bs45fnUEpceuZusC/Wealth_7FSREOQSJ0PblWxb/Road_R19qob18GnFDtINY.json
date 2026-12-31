@@ -42,7 +42,7 @@
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "A road of flatten ground with cart tracks, when the weather is bad it quickly becomes a muddy path even harder to travel (increasing the cost of movement by 1), just above a hunters trail. providing access for carts and wagons and making travel easier for everyone if the conditions are right. Camp places can be found and are sometimes even maintained by the travelers themselves. Reducing the cost of movement by 1 to a minimal of 1.",
+    "description": "A road of flattened ground with cart tracks, when the weather is bad it quickly becomes a muddy path even harder to travel (increasing the cost of movement by 1), just above a hunter's trail, providing access for carts and wagons and making travel easier for everyone if the conditions are right. Camp places can be found and are sometimes even maintained by the travellers themselves. Reducing the cost of movement by 1 to a minimum of 1.",
     "location": "",
     "upgradeTargetId": "6NeSxvp6T4CFhDYo",
     "obstacleLevel": 1,

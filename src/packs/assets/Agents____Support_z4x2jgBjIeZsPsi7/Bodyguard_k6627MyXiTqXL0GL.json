@@ -44,7 +44,7 @@
     "unitFeatureBonus": 0,
     "skipChecks": false,
     "journalId": "",
-    "description": "Once per turn, the bodyguard can interpose against a use of Assassin unit for a agent or Hero. It gives a +5 to the assassination DC.\n\nIf the assassination check is missed by less then 5 succeeds with 5 or less. The bodyguard makes a death save to see if it has survived the attempt. if the assissination check succeeds by 5 or more the body guard is death.",
+    "description": "Once per turn, the bodyguard can interpose against a use of Assassin unit for an agent or Hero. It gives a +5 to the assassination DC.\n\nIf the assassination check is missed by less than 5 succeeds with 5 or less. The bodyguard makes a death save to see if it has survived the attempt. If the assassination check succeeds by 5 or more the bodyguard is dead.",
     "location": "",
     "obstacleLevel": 1,
     "secrecy": "major",

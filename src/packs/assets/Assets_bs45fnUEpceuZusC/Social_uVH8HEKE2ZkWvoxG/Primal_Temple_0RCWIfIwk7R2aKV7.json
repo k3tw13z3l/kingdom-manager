@@ -41,7 +41,7 @@
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "Pagan holy places are not uncommon on the Stolen lands, but this one is rare for having an actual Druid of consequential power serving the local believers. The local priest or priestess is usually 5-7th level, and willing to cast spells on behalf of the ruler.\n\nThis holy person also fullfills the role of a Greater Sage Agent for Obstacles, but it will not travel to another province.\n\nThe Primal Shrine can be used as a source 2 for realm spells.",
+    "description": "Pagan holy places are not uncommon on the Stolen lands, but this one is rare for having an actual Druid of consequential power serving the local believers. The local priest or priestess is usually 5-7th level, and willing to cast spells on behalf of the ruler.\n\nThis holy person also fulfils the role of a Greater Sage Agent for Obstacles, but it will not travel to another province.\n\nThe Primal Temple can be used as a source 2 for realm spells.",
     "location": "",
     "unitType": "army",
     "skipChecks": false,

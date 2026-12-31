@@ -42,7 +42,7 @@
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "A Watchtower van oversee and secure a province.\n\nIf a Tower Guard garrison it, it grants the following benefits:\n\nTroops cannot move through the Province unnoticed.\n\nUpkeep of one moving Unit in this province is negated.",
+    "description": "A Watchtower can oversee and secure a province.\n\nIf a Tower Guard garrisons it, it grants the following benefits:\n\nTroops cannot move through the Province unnoticed.\n\nUpkeep of one moving Unit in this province is negated.",
     "location": "",
     "unitType": "garrison",
     "obstacleLevel": 1,

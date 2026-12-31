@@ -1,6 +1,10 @@
 // scripts/models/AssetItem.js
 
 export const STATS = ["military", "wealth", "social", "magic"];
+/** Stat id → full and short label, and a zeroed rating block: the one copy the model and the sheets share. */
+export const STAT_LABELS = { military: "Military", wealth: "Wealth", social: "Social", magic: "Magic" };
+export const STAT_SHORT  = { military: "Mil", wealth: "Wea", social: "Soc", magic: "Mag" };
+export const zeroStats   = () => ({ military: 0, wealth: 0, social: 0, magic: 0 });
 
 export const TERRAIN_TYPES = {
   desert:           { label: "Desert",            icon: "fa-sun",        moveCost: 3, magicPotential: 5 },
@@ -42,12 +46,7 @@ export const MEBHAIGL_MAX_LEVEL = 5;
 export const SECRECY_LEVELS = { minor: "Minor", major: "Major", vital: "Vital" };
 
 // Which kingdom stat an obstacle checks against
-export const OBSTACLE_STATS = {
-  military: "Military",
-  wealth:   "Wealth",
-  social:   "Social",
-  magic:    "Magic",
-};
+export const OBSTACLE_STATS = STAT_LABELS;
 
 /**
  * Every obstacle either hits one domain stat (a named kind below) or blocks an asset. Each is checked against one kingdom stat and is resolved by units of a matching type

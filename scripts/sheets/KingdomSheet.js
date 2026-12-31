@@ -1,16 +1,13 @@
 // scripts/sheets/KingdomSheet.js
 
-import { STATS, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo, canGarrison } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, obstacleDomain, inDomain, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { STATS, STAT_LABELS, STAT_SHORT, zeroStats, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, INTRIGUE_BONUS_TYPES, unitResolvesTypes, unitFeatureInfo, canGarrison } from "../models/AssetItem.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, obstacleDomain, inDomain, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE, findJournal, findUpgradeTemplate, loadUpgradeTemplate } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const esc = foundry.utils.escapeHTML ?? (t => t);
 
-const STAT_FULL  = { military: "Military", wealth: "Wealth", social: "Social", magic: "Magic" };
-const STAT_SHORT = { military: "Mil",      wealth: "Wea",    social: "Soc",    magic: "Mag"   };
-const zeroStats  = () => ({ military: 0, wealth: 0, social: 0, magic: 0 });
 
 export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
@@ -90,7 +87,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (this.element.parentElement) {
         this.element.parentElement.style.background = dark ? "#1e1e22" : "";
       }
-    } catch(e) {}
+    } catch (e) { console.warn("Kingdom Manager | dark mode", e); }   // styling only: never stop the render
 
     this._keepIntrigueUsable();
 
@@ -344,17 +341,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           ui.notifications.warn(`${source.name} is a garrison unit and cannot leave its province.`);
           return;
         }
-        const activeProvinceIds = new Set(
-          this.document.items
-            .filter(i => i.type === "kingdom-manager.asset" && i.system.assetType === "province" && i.system.buildState?.active)
-            .map(i => i.id)
-        );
-        const activeProvinceNames = new Set(
-          [...activeProvinceIds].map(id => this.document.items.get(id)?.name).filter(Boolean)
-        );
-        const isStationed = activeProvinceIds.has(source.system.provinceId) ||
-          (source.system.location && activeProvinceNames.has(source.system.location));
-        if (!isStationed) return; // already unstationed
+        if (!claimedProvinces(this.document.items).isStationed(source)) return; // already unstationed
         await this.document.updateEmbeddedDocuments("Item", [{
           _id: sortId, "system.provinceId": "", "system.location": ""
         }]);
@@ -396,20 +383,13 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
       // Unit dropped onto units panel → reorder among unstationed units, unstation if needed
       if (tgtIsUnitPanel) {
-        const activeProvinceIds = new Set(
-          this.document.items
-            .filter(i => i.type === "kingdom-manager.asset" && i.system.assetType === "province" && i.system.buildState?.active)
-            .map(i => i.id)
-        );
-        const activeProvinceNames = new Set(
-          [...activeProvinceIds].map(id => this.document.items.get(id)?.name).filter(Boolean)
-        );
+        const claimed = claimedProvinces(this.document.items);
         const panelGroup = this.document.items.filter(i =>
           i.type === "kingdom-manager.asset" &&
           i.system.assetType === "unit" &&
           i.system.buildState?.active &&
-          !activeProvinceIds.has(i.system.provinceId) &&
-          !activeProvinceNames.has(i.system.location) &&
+          !claimed.ids.has(i.system.provinceId) &&
+          !claimed.names.has(i.system.location) &&
           i.id !== sortId
         ).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
 
@@ -422,9 +402,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           .filter(({ item, sort }) => (item.sort ?? 0) !== sort)
           .map(({ item, sort }) => ({ _id: item.id, sort }));
 
-        const isStationed = activeProvinceIds.has(source.system.provinceId) ||
-          (source.system.location && activeProvinceNames.has(source.system.location));
-        if (isStationed) {
+        if (claimed.isStationed(source)) {
           if (source.system.unitType === "garrison") {
             ui.notifications.warn(`${source.name} is a garrison unit and cannot leave its province.`);
             return;
@@ -813,12 +791,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (provs.length === 1) {
           provinceId = provs[0].id;
         } else if (provs.length > 1) {
-          const opts = provs.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
-          provinceId = await DialogV2.prompt({
-            window:  { title: "Assign to province" },
-            content: `<label>Which province?<br><select name="prov" style="width:100%;margin-top:4px;">${opts}</select></label>`,
-            ok:      { label: "Assign", callback: (e, btn) => btn.form.elements.prov.value }
-          });
+          provinceId = await this._promptProvince(provs, "Assign to province");
           if (!provinceId) return;
         }
       }
@@ -850,6 +823,16 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return this.document.createEmbeddedDocuments("Item", [itemData]);
   }
 
+  /** Ask which of these provinces a dropped item joins; "" when the dialog is dismissed. */
+  async _promptProvince(provs, title) {
+    const opts = provs.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+    return (await DialogV2.prompt({
+      window:  { title },
+      content: `<label>Which province?<br><select name="prov" style="width:100%;margin-top:4px;">${opts}</select></label>`,
+      ok:      { label: "Assign", callback: (e, btn) => btn.form.elements.prov.value }
+    })) ?? "";
+  }
+
   async _onDropWarfareUnit(event, actor) {
     // Resolve target province — a drop on the Units & upkeep card needs none
     let provinceId = event.target.closest("[data-province-id]")?.dataset.provinceId ?? "";
@@ -861,12 +844,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (provs.length === 1) {
         provinceId = provs[0].id;
       } else {
-        const opts = provs.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
-        provinceId = await DialogV2.prompt({
-          window:  { title: "Assign unit to province" },
-          content: `<label>Which province?<br><select name="prov" style="width:100%;margin-top:4px;">${opts}</select></label>`,
-          ok:      { label: "Assign", callback: (e, btn) => btn.form.elements.prov.value }
-        });
+        provinceId = await this._promptProvince(provs, "Assign unit to province");
         if (!provinceId) return;
       }
     }
@@ -1306,7 +1284,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const res = await DialogV2.prompt({
         window: { title: "Cause obstacle" },
         content: `<p style="font-size:12px;">${esc(op.target)}</p>
-          ${variants.length > 1 ? `<div class="form-group"><label>Obstacle</label><select name="variant">${variants.map(v => `<option value="${v.id}">${OBSTACLE_STAT_LABEL[v.stat]} (${esc(v.name)})</option>`).join("")}</select></div>` : ""}
+          ${variants.length > 1 ? `<div class="form-group"><label>Obstacle</label><select name="variant">${variants.map(v => `<option value="${v.id}">${STAT_LABELS[v.stat]} (${esc(v.name)})</option>`).join("")}</select></div>` : ""}
           ${effect.building && !chosen ? `<div class="form-group"><label>Building</label><select name="building">${buildings.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></div>` : ""}`,
         ok: { label: "Cause", callback: (e, btn) => ({ variant: btn.form.elements.variant?.value ?? variants[0].id, buildingId: btn.form.elements.building?.value ?? "" }) },
         rejectClose: false
@@ -1405,7 +1383,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         console.warn("Kingdom Manager | log file is not valid JSON, falling back", parseErr);
         parsed = null;
       }
-      if (parsed === null && /^[\[{]/.test(text)) {
+      if (parsed === null && /^[[{]/.test(text)) {
         // Damaged/hand-edited JSON: salvage every quoted string that looks like a log entry
         entries = [...text.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
           .map(m => { try { return JSON.parse(`"${m[1]}"`); } catch { return null; } })
@@ -1611,7 +1589,6 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const stat        = "wealth";
     const state       = this._getState();
     const kingdomBonus = state.buildBonus[stat] ?? 0;
-    const turn        = this.document.system.turn.number;
 
     const rulers   = this.document.system.rulers ?? [];
     if (!rulers.length) return ui.notifications.warn("No rulers defined.");
@@ -1690,7 +1667,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const { stat, dc } = check;
     const state        = this._getState();
     const kingdomBonus = state.buildBonus[stat] ?? 0;
-    const statLabel    = STAT_FULL[stat] ?? stat;
+    const statLabel    = STAT_LABELS[stat] ?? stat;
     const checkVerb    = { province:"Claiming check", unit:"Muster check" }[item.system.assetType] ?? "Build check";
 
     const rulers   = this.document.system.rulers ?? [];
@@ -1742,8 +1719,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       `${ruler.name} — ${checkVerb}: ${item.name} (${statLabel}) DC ${dc}`
     );
 
-    let { total, passed } = roll.total >= dc
-      ? { total: roll.total, passed: true }
+    const { passed } = roll.total >= dc
+      ? { passed: true }
       : await this._postRollRecovery(roll.total, dc);
 
     // Save
@@ -1774,7 +1751,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const state  = this._getState();
     const bonus  = state.buildBonus[stat] ?? 0;
     const turn   = this.document.system.turn.number;
-    const statLbl = STAT_FULL[stat] ?? stat;
+    const statLbl = STAT_LABELS[stat] ?? stat;
 
     const rulers   = this.document.system.rulers ?? [];
     const eligible = this._getEligibleRulers();
@@ -1799,7 +1776,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const garrison = garrisonOf.get(i.id);
       const types = unitResolvesTypes(i.system, !!garrison);
       if (obstacleType) { if (!types.includes(obstacleType)) return false; }
-      else if (types.length ? !types.some(t => OBSTACLE_TYPES[t].stat === stat) : i.system.unitFeatureStat !== stat) return false;
+      else if (types.length ? !types.some(t => OBSTACLE_TYPES[t].stat === stat)
+        : INTRIGUE_BONUS_TYPES.includes(i.system.unitType) || i.system.unitFeatureStat !== stat) return false;   // a spy has an intrigue bonus, not a stat
       // Must be in the obstacle's province (or, domain-wide, in its domain). Quenching Disorder as a garrisoned army unit counts where the garrison is.
       const viaGarrison = garrison && (i.system.unitType ?? "army") === "army";
       const homes = [];
@@ -1987,6 +1965,40 @@ function buildObstacleRow(i, state, byId, provinceName) {
   };
 }
 
+/** Pills of the stats that cost something (label and cost); a null or 0 stat is skipped. `withStat` adds the stat id. */
+const statPills = (stats, withStat = false) => Object.entries(stats ?? {})
+  .filter(([, v]) => v !== null && v !== undefined && v !== 0)
+  .map(([stat, v]) => ({ ...(withStat && { stat }), label: STAT_SHORT[stat] ?? stat, cost: Math.abs(v) }));
+
+/** Build / claim / muster checks with the kingdom's bonus in each check's stat. */
+const checksWithBonus = (checks, state) => (checks ?? []).map(c => ({ ...c, buildBonus: state.buildBonus[c.stat] ?? 0 }));
+
+/** The muster or build in progress that upgrades an item, as the upgrade partial shows it (null when there is none). */
+const upgradeView = (u, state, activateLabel) => u ? {
+  id: u.id, name: u.name, system: u.system,
+  canRoll: state._canRoll, isGM: state._isGM,
+  checks: checksWithBonus(u.system.buildState?.checks, state),
+  activateIcon: "fas fa-check-circle", activateLabel, passedLabel: "Passed",
+  pills: statPills(u.system.stats),
+} : null;
+
+/** The next rank offered under an item: a world item or compendium entry of the expected asset type (null otherwise). */
+const potentialUpgradeView = (item, assetType) => {
+  const template = findUpgradeTemplate(item.system.upgradeTargetId);
+  return template && template.system?.assetType === assetType
+    ? { id: template.id, name: template.name, system: template.system, pills: statPills(template.system.stats) }
+    : null;
+};
+
+/** The claimed provinces' ids and names, and whether a unit stands in one of them (by province or by location). */
+function claimedProvinces(items) {
+  const ids = new Set(), names = new Set();
+  for (const i of items) {
+    if (i.type === "kingdom-manager.asset" && i.system.assetType === "province" && i.system.buildState?.active) { ids.add(i.id); names.add(i.name); }
+  }
+  return { ids, names, isStationed: unit => ids.has(unit.system.provinceId) || !!(unit.system.location && names.has(unit.system.location)) };
+}
+
 function buildItemIndex(items) {
   const byId            = new Map();
   const byProvince      = new Map(); // provinceId → item[]
@@ -2024,10 +2036,12 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
     const devPct    = prov.magicPotential > 0 ? Math.min(100, Math.round((prov.devLoad/prov.magicPotential)*100)) : 0;
     const devClass  = devPct >= 100 ? "full" : devPct >= 60 ? "warn" : "safe";
 
-    // WIP assets/units that are upgrades of an active item — render indented under their target
+    // WIP assets/units that are upgrades of an active item — render indented under their target.
+    // Only a link to an item of this kingdom makes a work in progress an upgrade: a freshly dropped template carries
+    // the link to its own next rank (a compendium or world id), and must still show as a plain work in progress.
     const upgradeByTargetId = new Map();
     for (const i of provItems) {
-      if (!["asset","unit","mebhaigl"].includes(i.system.assetType) || i.system.buildState?.active || !i.system.upgradeTargetId) continue;
+      if (!["asset","unit","mebhaigl"].includes(i.system.assetType) || i.system.buildState?.active || !byId.has(i.system.upgradeTargetId)) continue;
       upgradeByTargetId.set(i.system.upgradeTargetId, i);
     }
     const upgradeItemIds = new Set([...upgradeByTargetId.values()].map(i => i.id));
@@ -2036,24 +2050,9 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
       const upkeepPills = STATS
         .filter(s => (i.system.upkeep?.[s] ?? 0) > 0)
         .map(s => ({ label: STAT_SHORT[s], cost: i.system.upkeep[s] }));
-      const upgradeItem = upgradeByTargetId.get(i.id);
-      const upgrade = upgradeItem ? {
-        id: upgradeItem.id, name: upgradeItem.name, system: upgradeItem.system,
-        canRoll: state._canRoll, isGM: state._isGM,
-        checks: (upgradeItem.system.buildState?.checks ?? []).map(c => ({ ...c, buildBonus: state.buildBonus[c.stat] ?? 0 })),
-        activateIcon: "fas fa-check-circle", activateLabel: "Activate", passedLabel: "Passed",
-        pills: Object.entries(upgradeItem.system.stats ?? {}).filter(([,v]) => v !== null && v !== 0).map(([s,v]) => ({ label: STAT_SHORT[s], cost: Math.abs(v) })),
-      } : null;
-
+      const upgrade = upgradeView(upgradeByTargetId.get(i.id), state, "Activate");
       // potentialUpgrade: upgradeTargetId points to a world item or a compendium entry (not yet embedded)
-      let potentialUpgrade = null;
-      if (!upgrade && i.system.upgradeTargetId) {
-        const worldItem = findUpgradeTemplate(i.system.upgradeTargetId);
-        if (worldItem && worldItem.system?.assetType === (i.system.assetType === "mebhaigl" ? "mebhaigl" : "asset")) {
-          potentialUpgrade = { id: worldItem.id, name: worldItem.name, system: worldItem.system,
-            pills: Object.entries(worldItem.system.stats ?? {}).filter(([,v]) => v !== null && v !== 0).map(([s,v]) => ({ label: STAT_SHORT[s], cost: Math.abs(v) })) };
-        }
-      }
+      const potentialUpgrade = upgrade ? null : potentialUpgradeView(i, i.system.assetType === "mebhaigl" ? "mebhaigl" : "asset");
 
       const unitSlots = i.system.unitSlots ?? 0;
       return {
@@ -2093,7 +2092,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
           id: i.id, name: i.name, system: i.system,
           isMuster,
           canRoll: state._canRoll, isGM: state._isGM,
-          checks: (i.system.buildState?.checks ?? []).map(c => ({ ...c, buildBonus: state.buildBonus[c.stat] ?? 0 })),
+          checks: checksWithBonus(i.system.buildState?.checks, state),
           activateIcon: isMuster ? "fas fa-drum" : "fas fa-check-circle",
           activateLabel: isMuster ? "Muster unit" : "Activate",
           passedLabel: "Passed",
@@ -2103,7 +2102,7 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
     const claimingProv = prov.item.system.buildState?.active === false ? {
       id: prov.id, name: prov.name, system: prov.item.system, isClaiming: true,
       canRoll: state._canRoll, isGM: state._isGM,
-      checks: (prov.item.system.buildState?.checks ?? []).map(c => ({ ...c, buildBonus: state.buildBonus[c.stat] ?? 0 })),
+      checks: checksWithBonus(prov.item.system.buildState?.checks, state),
       activateIcon: "fas fa-flag", activateLabel: "Claim province", passedLabel: "Claimed",
     } : null;
 
@@ -2116,27 +2115,11 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
       ...(unitsByLocation.get(prov.name) ?? []),
       ...provItems.filter(i => i.system.assetType === "unit" && i.system.buildState?.active && !i.system.location),
     ].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map(i => {
-      const pills = Object.entries(i.system.stats ?? {})
-        .filter(([, v]) => v !== null && v !== undefined && v !== 0)
-        .map(([stat, val]) => ({ stat, label: STAT_SHORT[stat], cost: Math.abs(val) }));
+      const pills = statPills(i.system.stats, true);
       const garrisonInfo = state.garrisonedUnitMap?.get(i.id) ?? null;
       const isGarrisoned = !!garrisonInfo;
-      const upgradeItem  = upgradeByTargetId.get(i.id);
-      const upgrade      = upgradeItem ? {
-        id: upgradeItem.id, name: upgradeItem.name, system: upgradeItem.system,
-        canRoll: state._canRoll, isGM: state._isGM,
-        checks: (upgradeItem.system.buildState?.checks ?? []).map(c => ({ ...c, buildBonus: state.buildBonus[c.stat] ?? 0 })),
-        activateIcon: "fas fa-check-circle", activateLabel: "Muster", passedLabel: "Passed",
-        pills: Object.entries(upgradeItem.system.stats ?? {}).filter(([,v]) => v !== null && v !== 0).map(([s,v]) => ({ label: STAT_SHORT[s], cost: Math.abs(v) })),
-      } : null;
-      let potentialUpgrade = null;
-      if (!upgrade && i.system.upgradeTargetId) {
-        const worldItem = findUpgradeTemplate(i.system.upgradeTargetId);
-        if (worldItem && worldItem.system?.assetType === "unit") {
-          potentialUpgrade = { id: worldItem.id, name: worldItem.name, system: worldItem.system,
-            pills: Object.entries(worldItem.system.stats ?? {}).filter(([,v]) => v !== null && v !== 0).map(([s,v]) => ({ label: STAT_SHORT[s], cost: Math.abs(v) })) };
-        }
-      }
+      const upgrade          = upgradeView(upgradeByTargetId.get(i.id), state, "Muster");
+      const potentialUpgrade = upgrade ? null : potentialUpgradeView(i, "unit");
       return {
         id: i.id, name: i.name, system: i.system, pills,
         isGM:              state._isGM,
@@ -2160,24 +2143,14 @@ function buildProvinceData(items, state, blockedIds, itemIndex) {
 
 function buildUnitData(items, state, garrisonedUnitIds = new Set(), blockedIds, itemIndex) {
   const { byId } = itemIndex;
-  const activeProvinceIds   = new Set();
-  const activeProvinceNames = new Set();
-  for (const i of items) {
-    if (i.type === "kingdom-manager.asset" && i.system.assetType === "province" && i.system.buildState?.active === true) {
-      activeProvinceIds.add(i.id);
-      activeProvinceNames.add(i.name);
-    }
-  }
+  const claimed = claimedProvinces(items);
 
   return items.filter(i => {
     if (i.type !== "kingdom-manager.asset" || i.system.assetType !== "unit" || !i.system.buildState?.active) return false;
-    if (i.system.location) return !activeProvinceNames.has(i.system.location);
-    return !activeProvinceIds.has(i.system.provinceId);
+    if (i.system.location) return !claimed.names.has(i.system.location);
+    return !claimed.ids.has(i.system.provinceId);
   }).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map(unit => {
-    const stats  = unit.system.stats;
-    const pills = Object.entries(stats)
-      .filter(([, v]) => v !== null && v !== undefined && v !== 0)
-      .map(([stat, val]) => ({ stat, label: STAT_SHORT[stat] ?? stat, cost: Math.abs(val) }));
+    const pills = statPills(unit.system.stats, true);
     const provinceItem = byId.get(unit.system.provinceId);
     return {
       id: unit.id, name: unit.name, system: unit.system, pills,
