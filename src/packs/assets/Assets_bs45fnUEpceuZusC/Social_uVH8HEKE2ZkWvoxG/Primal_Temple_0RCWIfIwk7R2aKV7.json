@@ -24,7 +24,7 @@
       "military": 0,
       "wealth": 1,
       "social": 0,
-      "magic": 0
+      "magic": 1
     },
     "devCost": 0,
     "unitSlots": 0,
@@ -50,7 +50,7 @@
     "obstacleType": "",
     "setback": 0,
     "resolveTurn": 0,
-    "level": 1,
+    "level": 2,
     "subtype": "",
     "upgradeTargetId": "",
     "garrisonAssetId": "",

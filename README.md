@@ -29,7 +29,7 @@ An asset item of type Asset represents a built structure in a province. Assets c
 
 ### Units
 
-Units are mustered forces or agents. Warfare units draw upkeep from kingdom ratings each turn. Only garrison and army units can be garrisoned: dragged onto a building with unit slots (such as a barracks) in their province, they are housed there and pay no upkeep. Every other unit type, the agents (spies, diplomats, merchants, prophets, sages, magistrates, assassins, bodyguards), always pays its upkeep, and a unit that is turned into one of those types leaves its building. Units can have a feature stat and bonus that allows them to roll obstacle resolve checks.
+Units are mustered forces or agents. Warfare units draw upkeep from kingdom ratings each turn. Only garrison and army units can be garrisoned: dragged onto a building with unit slots (such as a barracks) in their province, they are housed there and pay no upkeep. Every other unit type, the agents (spies, diplomats, merchants, prophets, sages, magistrates, assassins, bodyguards), always pays its upkeep, and a unit that is turned into one of those types leaves its building. A fortification (Palisade, Town Wall, Watchtower, Elven Watchtower, Keep, Castle) only works in Warfare if something is garrisoned in it; without a garrison it is just an empty tower or an unmanned wall. Not every building with a unit slot is a fortification: a Barracks or Training Grounds houses its troops but is not one. Units can have a feature stat and bonus that allows them to roll obstacle resolve checks.
 
 ### Obstacles
 

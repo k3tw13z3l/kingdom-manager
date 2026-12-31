@@ -27,7 +27,7 @@
       "magic": 1
     },
     "devCost": 0,
-    "unitSlots": 1,
+    "unitSlots": 2,
     "buildBaseDC": 12,
     "buildState": {
       "active": false,
@@ -41,7 +41,7 @@
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "A slender tower of living wood and pale stone, raised by elven hands and warded with quiet magic.\nFrom its high gallery the watch sees every road, river and treeline long before strangers reach them.\nIt asks a little magic to keep its wards alive, and gives its garrison a home with a commanding view.\nRules: adds +2 Military for 1 Magic upkeep, and has one unit slot: a garrison or army unit housed in it costs no upkeep.",
+    "description": "A slender tower of living wood and pale stone, raised by elven hands and warded with quiet magic.\nFrom its high gallery the watch sees every road, river and treeline long before strangers reach them.\nIt asks a little magic to keep its wards alive, and gives its garrison a home with a commanding view.\nRules: works as a Watchtower, a fortification in Warfare while something is garrisoned in it, but without the development penalty to the province's magic (development cost 0). Adds +2 Military for 1 Magic upkeep, and has two unit slots, so it can hold a garrison unit, which makes it a fortification, and house an army unit; a unit housed in it costs no upkeep.",
     "location": "",
     "unitType": "army",
     "skipChecks": false,

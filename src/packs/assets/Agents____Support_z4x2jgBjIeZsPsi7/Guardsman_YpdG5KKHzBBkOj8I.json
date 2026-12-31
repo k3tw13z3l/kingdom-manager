@@ -15,7 +15,7 @@
     "provinceId": "",
     "terrainType": "plains",
     "stats": {
-      "military": null,
+      "military": 1,
       "wealth": 1,
       "social": null,
       "magic": null
@@ -43,7 +43,7 @@
     "unitFeatureBonus": 1,
     "skipChecks": false,
     "journalId": "",
-    "description": "This unit has been trained in the measured techniques of police work and peacekeeping, and can overcome a local Military Obstacle. If a bonus is given, it is added to any Military saving throws the unit may make and the bonus is added to the Espionage DC.",
+    "description": "This unit has been trained in the measured techniques of police work and peacekeeping, and can overcome a local Military Obstacle. If a bonus is given, it is added to any Military saving throws the unit may make and the bonus is added to the Espionage DC.\n\nFortifications only work in Warfare if something is garrisoned in them; otherwise they are just empty towers or unmanned walls. Not every building that can garrison a unit is a fortification: a barracks, for example, is not.",
     "location": "",
     "upgradeTargetId": "z7CzobfUkL5Wjq1I",
     "obstacleLevel": 1,
