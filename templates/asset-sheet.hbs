@@ -141,6 +141,11 @@
         </select>
         <span class="km-stat-hint">Kingdom rating bonus applies</span>
       </div>
+      <div class="km-stat-input-row">
+        <label>Domain-wide</label>
+        <input type="checkbox" name="system.domainWide" {{#if system.domainWide}}checked{{/if}} />
+        <span class="km-stat-hint">A matching unit anywhere in its domain can resolve it, not only one in its province (a captured agent)</span>
+      </div>
       {{#if blockableOptions.length}}
       <div class="km-stat-input-row">
         <label>Blocks asset</label>

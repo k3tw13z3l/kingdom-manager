@@ -36,6 +36,7 @@
     "obstacleBaseDC": 14,
     "obstacleStat": "social",
     "blockedAssetId": "",
+    "domainWide": false,
     "obstacleLog": [],
     "unitType": "assassin",
     "unitFeatureStat": "military",

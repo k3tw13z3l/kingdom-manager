@@ -68,6 +68,7 @@ export const OBSTACLE_TYPES = {
 export const UNIT_RESOLVES = {
   guardsman: "disorder", garrison: "disorder", army: "uprising",
   merchant: "poverty", prophet: "despair", magistrate: "corruption", sage: "ignorance",
+  diplomat: "corruption",   // negotiates, bribes and ransoms: also frees a captured agent
 };
 
 /** The unit types that can be garrisoned, housed in a building's unit slots (and so pay no upkeep). Agents never can. */
@@ -187,6 +188,9 @@ export class AssetItemData extends foundry.abstract.TypeDataModel {
       // Named type (see OBSTACLE_TYPES); empty = generic. Units resolve obstacles of the type they match.
       obstacleType:   new fields.StringField({ initial: "" }),
       blockedAssetId: new fields.StringField({ initial: "", nullable: true }),  // item id of blocked asset/unit
+      // Obstacles only: resolvable by a matching unit anywhere in the obstacle's domain, not just in its province
+      // (a captured agent: a diplomat in the captor's domain can free it)
+      domainWide:     new fields.BooleanField({ initial: false }),
       // Log of resolution attempts this turn
       obstacleLog: new fields.ArrayField(new fields.StringField()),
 

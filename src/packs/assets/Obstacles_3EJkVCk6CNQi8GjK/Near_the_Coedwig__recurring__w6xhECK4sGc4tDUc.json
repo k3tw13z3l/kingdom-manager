@@ -37,6 +37,7 @@
     "obstacleBaseDC": 8,
     "obstacleStat": "magic",
     "blockedAssetId": "",
+    "domainWide": false,
     "obstacleLog": [],
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,

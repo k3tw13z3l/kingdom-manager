@@ -33,7 +33,7 @@ Units are mustered forces or agents. Warfare units draw upkeep from kingdom rati
 
 ### Obstacles
 
-An obstacle represents a problem in a province: unrest, a monster lair, a blighted road. Obstacles either drain all four stats each turn (general type) or disable a specific asset or unit (blocking type). Rulers or eligible units can attempt to resolve an obstacle by rolling against its DC, reducing its level on a success.
+An obstacle represents a problem in a province: unrest, a monster lair, a blighted road. Obstacles either drain all four stats each turn (general type) or disable a specific asset or unit (blocking type). Rulers or eligible units can attempt to resolve an obstacle by rolling against its DC, reducing its level on a success. A unit has to be in the obstacle's province to try it. An obstacle marked **Domain-wide** (the "Captured!" obstacle of a captured agent is) can be tried by a matching unit anywhere in its domain, meaning a unit whose location is the kingdom's name or one of its provinces.
 
 ### Rulers
 
@@ -80,7 +80,7 @@ The Intrigue card on the kingdom sheet runs espionage, sabotage and diplomacy ag
 2. **Check the DC.** The dialog fills in the DC from the target and shows a hint on how it is built. You can edit it and add a modifier (enemy assets, guards, building level).
 3. **Roll.** 1d20 plus the agent's Bonus, an extra modifier and treasury spent beforehand (+1 per point, up to 5), with optional advantage or disadvantage. A failed roll can be rescued with treasury (2 points = +1) or atrocity, as with build checks.
 4. **Outcome.** A natural 20, or beating the DC by 10 or more, is a **critical success**; meeting the DC is a **success**; a natural 1, or missing by 10 or more, is a **critical failure**; anything else is a **failure**. Players see the result of their roll; the GM can also set an outcome by hand.
-5. **A failed operation costs the agent.** How far the roll missed decides: 10 or more and the agent is killed; 5 or more and it is captured (a "Captured!" obstacle blocks the unit, and both kingdoms' turn logs note it); less than that and the agent gains a setback.
+5. **A failed operation costs the agent.** How far the roll missed decides: 10 or more and the agent is killed; 5 or more and it is captured (a "Captured!" Corruption obstacle blocks the unit until a magistrate, a diplomat or a ruler resolves it, and both kingdoms' turn logs note it); less than that and the agent gains a setback.
 
 Starting an operation, its outcome and what it uncovers are written to the turn log.
 

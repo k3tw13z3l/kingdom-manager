@@ -36,6 +36,7 @@
     "obstacleBaseDC": 14,
     "obstacleStat": "military",
     "blockedAssetId": "",
+    "domainWide": false,
     "obstacleLog": [],
     "unitType": "army",
     "unitFeatureStat": "",

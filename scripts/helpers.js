@@ -70,7 +70,7 @@ export function registerHelpers() {
   // One obstacle row (province lists and the "outside the domain" list). Context: buildObstacleRow in KingdomSheet.js.
   Handlebars.registerPartial("km-obstacle-row", `<div class="km-obstacle-row" data-item-id="{{id}}">
   <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
-  <span class="km-obstacle-name">{{name}} <span class="km-obstacle-province">({{provinceName}})</span></span>
+  <span class="km-obstacle-name">{{name}} <span class="km-obstacle-province">({{provinceName}}{{#if system.domainWide}} · whole domain{{/if}})</span></span>
   <div class="km-obstacle-score">
     <span class="km-obstacle-badge">Level {{system.obstacleLevel}}</span>
     <span class="km-obstacle-dc">DC {{dc}}</span>

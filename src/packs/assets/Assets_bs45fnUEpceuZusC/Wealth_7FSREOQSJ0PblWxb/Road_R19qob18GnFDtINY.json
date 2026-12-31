@@ -37,6 +37,7 @@
     "obstacleBaseDC": 14,
     "obstacleStat": "social",
     "blockedAssetId": "",
+    "domainWide": false,
     "obstacleLog": [],
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,

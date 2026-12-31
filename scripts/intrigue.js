@@ -621,7 +621,7 @@ export function discoveredTargets(source, targetId, actionKey, provinceId = "") 
 /**
  * A failed operation costs its agent, by how far the roll missed the DC:
  *   under 5    → a setback (+1; each order is later ignored on a d6 of the setback or less)
- *   5 to 9     → captured: a "Captured!" obstacle on the source kingdom blocks the agent until it is freed
+ *   5 to 9     → captured: a "Captured!" Corruption obstacle on the source kingdom blocks the agent until it is freed (a domain-wide obstacle: magistrates and diplomats in the captor's domain, and rulers, can resolve it)
  *   10 or more → killed and removed
  * Runs on the GM client (players cannot write to the source kingdom's items).
  */
@@ -674,7 +674,7 @@ export async function agentMishap({ sourceId, opId, userId = null }) {
     await source.createEmbeddedDocuments("Item", [{
       name: `Captured! ${agent.name}`, type: "kingdom-manager.asset",
       system: { assetType: "obstacle", provinceId: "", location: where, obstacleLevel: roll.total, obstacleStat: "social",
-        obstacleType: "blocking", blockedAssetId: agent.id,
+        obstacleType: "corruption", blockedAssetId: agent.id, domainWide: true,   // blocks only the agent; magistrates and diplomats in the captor's domain resolve it
         description: `${agent.name} was caught${where ? ` in ${where}` : ""}. Resolve this obstacle (negotiate, ransom, rescue) to free the agent.` },
     }]);
     line = `${tag} ${agent.name} was captured${where ? ` in ${where}` : ""} (level ${roll.total}).`;
@@ -701,6 +701,33 @@ export async function agentMishap({ sourceId, opId, userId = null }) {
 function notifyUser(user, text, type = "info") {
   if (user.id === game.userId) ui.notifications[type](text);
   else game.socket.emit("module.kingdom-manager", { action: "intelResult", userId: user.id, text });
+}
+
+const placeName = t => (t ?? "").toString().trim().toLowerCase();
+
+/**
+ * The domain a domain-wide obstacle (`system.domainWide`) sits in: the lower-cased names of its places, and whether it
+ * is the kingdom's own. In one of the kingdom's own provinces it is the kingdom itself; outside them (a captured agent)
+ * it is the kingdom its place name points at, the captor, by province or kingdom name; with no such kingdom it is just
+ * that one place.
+ */
+export function obstacleDomain(actor, obstacle) {
+  const placesOf = k => new Set([k.name, ...kingdomProvincesAll(k).map(p => p.name)].map(placeName).filter(Boolean));
+  const loc  = placeName(obstacle.location);
+  const mine = placesOf(actor);
+  if ((obstacle.provinceId && actor.items.get(obstacle.provinceId)) || (loc && mine.has(loc))) return { own: true, places: mine };
+  const found = loc ? findHoldingKingdom(actor, [obstacle.location]) : null;
+  return { own: false, places: found ? placesOf(found.actor) : new Set(loc ? [loc] : []) };
+}
+
+/**
+ * Is this unit (or the building it is housed in) in that domain? A unit's place is the free text on it
+ * ("Region or territory"), the same test `eligibleAgents` uses; in the kingdom's own domain a province also counts.
+ */
+export function inDomain(actor, item, domain) {
+  const d = item.system;
+  if (domain.own && d.provinceId && actor.items.get(d.provinceId)?.system.assetType === "province") return true;
+  return domain.places.has(placeName(d.location));
 }
 
 /** Which other kingdom (and province) do these texts name? Used when an operation was started with a manual target. */

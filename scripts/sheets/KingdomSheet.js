@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo, canGarrison } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, obstacleDomain, inDomain, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE, findJournal, findUpgradeTemplate, loadUpgradeTemplate } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -1790,6 +1790,8 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const obstacleType = OBSTACLE_TYPES[item.system.obstacleType]?.stat ? item.system.obstacleType : "";   // asset blockers / untyped: matched by checked stat
     const garrisonOf   = state.garrisonedUnitMap ?? new Map();
     const blockedIds   = this.document.system._collectBlockedIds(this.document.items.contents);   // a captured unit cannot act
+    // A domain-wide obstacle (a captured agent) is resolved by a matching unit anywhere in its domain, not only in its province
+    const domain = item.system.domainWide ? obstacleDomain(this.document, item.system) : null;
     const eligibleUnits = this.document.items.filter(i => {
       if (i.type !== "kingdom-manager.asset") return false;
       if (i.system.assetType !== "unit") return false;
@@ -1798,11 +1800,12 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const types = unitResolvesTypes(i.system, !!garrison);
       if (obstacleType) { if (!types.includes(obstacleType)) return false; }
       else if (types.length ? !types.some(t => OBSTACLE_TYPES[t].stat === stat) : i.system.unitFeatureStat !== stat) return false;
-      // Must be in the obstacle's province. Quenching Disorder as a garrisoned army unit counts where the garrison is.
+      // Must be in the obstacle's province (or, domain-wide, in its domain). Quenching Disorder as a garrisoned army unit counts where the garrison is.
       const viaGarrison = garrison && (i.system.unitType ?? "army") === "army";
       const homes = [];
       if (!(viaGarrison && obstacleType === "disorder")) homes.push(i);
       if (viaGarrison && (!obstacleType || obstacleType === "disorder")) homes.push(this.document.items.get(garrison.assetId));
+      if (domain) return homes.some(h => h && inDomain(this.document, h, domain));
       const inProvince = h => h && ((obstacleProvinceId && h.system.provinceId === obstacleProvinceId)
         || (obstacleProvinceName && h.system.location === obstacleProvinceName));
       return homes.some(inProvince);
