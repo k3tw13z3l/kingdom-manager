@@ -16,8 +16,8 @@
     "terrainType": "plains",
     "stats": {
       "military": null,
-      "wealth": 1,
-      "social": 1,
+      "wealth": 0,
+      "social": 2,
       "magic": null
     },
     "upkeep": {
@@ -40,7 +40,7 @@
     "unitFeatureStat": "social",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "",
+    "description": "A discreet informant who listens at doors, reads between the lines and sends word home.\nBlends into any crowd and is forgotten as soon as the conversation ends.\nSent abroad on espionage, they bring back the one secret worth more than a regiment.\nRules: Intrigue +0 on the roll of any espionage operation it runs. Only spies can rescout, find major or vital secrets, or sabotage a building.",
     "location": "",
     "obstacleLevel": 1,
     "level": 1,

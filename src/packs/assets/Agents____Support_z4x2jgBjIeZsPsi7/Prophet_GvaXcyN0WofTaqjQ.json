@@ -40,7 +40,7 @@
     "unitFeatureStat": "social",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "",
+    "description": "A wandering voice of faith who walks from village to village, preaching hope.\nWhere they speak, the frightened gather around a fire and remember what they still have.\nTheir reach is small, but a single sermon can loosen despair's hold on a hamlet.\nRules: adds +0 to its roll against Despair (Social) obstacles, one attempt per domain turn; can also Preach the End of the World, causing Despair in a rival province.",
     "location": "",
     "obstacleLevel": 1,
     "level": 1,

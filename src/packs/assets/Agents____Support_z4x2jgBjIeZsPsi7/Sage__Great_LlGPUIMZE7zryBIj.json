@@ -40,7 +40,7 @@
     "unitFeatureStat": "magic",
     "unitFeatureBonus": 2,
     "journalId": "",
-    "description": "",
+    "description": "A scholar of renown, with a library of their own and students in many provinces.\nThey turn rumour into fact and fear into questions that can be answered.\nA stronger remedy for Ignorance (Magic): their lessons are copied far beyond the domain.\nRules: adds +2 to its roll against Ignorance (Magic) obstacles, one attempt per domain turn; can also Preach the End of the World, causing Ignorance in a rival province.",
     "location": "",
     "unitType": "sage",
     "skipChecks": false,

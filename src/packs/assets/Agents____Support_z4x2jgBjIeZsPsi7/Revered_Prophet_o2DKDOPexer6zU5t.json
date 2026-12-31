@@ -40,7 +40,7 @@
     "unitFeatureStat": "social",
     "unitFeatureBonus": 2,
     "journalId": "",
-    "description": "",
+    "description": "A preacher whose name is known across the province; people travel days to hear them.\nTheir sermons mend broken communities and turn whispers of doom into quiet resolve.\nFollowers carry the words home, and small shrines rise wherever the prophet has stood.\nRules: adds +2 to its roll against Despair (Social) obstacles, one attempt per domain turn; can also Preach the End of the World, causing Despair in a rival province.",
     "location": "",
     "obstacleLevel": 1,
     "level": 1,

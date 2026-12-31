@@ -40,7 +40,7 @@
     "unitFeatureStat": "magic",
     "unitFeatureBonus": 4,
     "journalId": "",
-    "description": "",
+    "description": "A sage of legendary wisdom, cited in every academy and every court of the realm.\nThey recover lost lore, answer questions no one dared ask and teach a whole land to think.\nIgnorance (Magic) rarely survives for long where they have chosen to teach.\nRules: adds +4 to its roll against Ignorance (Magic) obstacles, one attempt per domain turn; can also Preach the End of the World, causing Ignorance in a rival province.",
     "location": "",
     "unitType": "sage",
     "skipChecks": false,

@@ -41,7 +41,7 @@
     "unitFeatureStat": "magic",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "",
+    "description": "A learned scholar who keeps the domain's books, histories and sound counsel.\nWhere superstition and ignorance spread, the sage lights a lamp and teaches patiently.\nHelps lift Ignorance (Magic) from a province by teaching its people to ask better questions.\nRules: adds +0 to its roll against Ignorance (Magic) obstacles, one attempt per domain turn; can also Preach the End of the World, causing Ignorance in a rival province.",
     "location": "",
     "obstacleLevel": 1,
     "secrecy": "minor",
