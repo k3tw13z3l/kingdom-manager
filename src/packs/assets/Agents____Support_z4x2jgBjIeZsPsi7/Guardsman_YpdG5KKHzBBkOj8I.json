@@ -15,7 +15,7 @@
     "provinceId": "",
     "terrainType": "plains",
     "stats": {
-      "military": 1,
+      "military": 0,
       "wealth": 1,
       "social": null,
       "magic": null
