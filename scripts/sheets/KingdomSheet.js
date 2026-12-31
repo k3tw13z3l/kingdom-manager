@@ -1473,10 +1473,12 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const predecessor = this.document.items.find(i =>
       i.type === "kingdom-manager.asset" && i.system.upgradeTargetId === item.id
     );
-    // Only clear upgradeTargetId when this is a WIP upgrade replacing a predecessor;
-    // preserve it for fresh activations that still have a potential future upgrade set.
+    // An upgrade in progress points back at the unit or building it replaces; once it is active that link goes, and the
+    // next step of its chain (kept by _km_startUpgrade) takes its place. A fresh activation keeps whatever link it has.
     const updateData = { "system.buildState.active": true };
-    if (predecessor) updateData["system.upgradeTargetId"] = "";
+    const next = item.flags?.["kingdom-manager"]?.nextUpgrade;
+    if (predecessor || next !== undefined) updateData["system.upgradeTargetId"] = next ?? "";
+    if (next !== undefined) updateData["flags.kingdom-manager.-=nextUpgrade"] = null;
     await item.update(updateData);
 
     if (predecessor) await predecessor.delete();
@@ -1514,7 +1516,11 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const itemData = worldItem.toObject();
     itemData.system.provinceId      = item.system.provinceId || "";
     itemData.system.location        = item.system.location   || "";
+    // The copy points back at the item it replaces while it is in progress (buildProvinceData pairs them by it), so its own
+    // next step in the chain is kept in a flag and put back when it is activated (_km_activateAsset)
+    const nextUpgrade = worldItem.system.upgradeTargetId || "";
     itemData.system.upgradeTargetId = item.id; // WIP → active (for buildProvinceData)
+    foundry.utils.setProperty(itemData, "flags.kingdom-manager.nextUpgrade", nextUpgrade);
     itemData.sort = (item.sort ?? 0) + 100;
     // A Mebhaighl source's Magic upkeep is its level (the stored copy may be stale)
     if (itemData.system.assetType === "mebhaigl") itemData.system.upkeep = { ...itemData.system.upkeep, magic: itemData.system.level ?? 1 };
@@ -1527,8 +1533,22 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ? { active: true, checks: [] }
       : { active: false, checks: initialBuildChecks(sys, baseDC) };
 
+    if (sys.skipChecks) {
+      // Nothing to roll, so the upgrade is complete at once: no link back, the next step of the chain stays
+      itemData.system.upgradeTargetId = nextUpgrade;
+      delete itemData.flags?.["kingdom-manager"]?.nextUpgrade;
+    }
     const [created] = await this.document.createEmbeddedDocuments("Item", [itemData]);
     if (!created) return;
+
+    if (sys.skipChecks) {
+      const replaced = item.name;
+      await item.delete();
+      const verb = created.system.assetType === "unit" ? "mustered and ready" : "completed and active";
+      await this.document.update(this._logUpdate(`${created.name} ${verb}, replacing ${replaced}.`));
+      ui.notifications.info(`${created.name} is now ${verb}. ${replaced} removed.`);
+      return;
+    }
 
     // Active asset → WIP (for _km_activateAsset predecessor deletion)
     await item.update({ "system.upgradeTargetId": created.id });

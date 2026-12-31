@@ -1,0 +1,80 @@
+{
+  "folder": "z4x2jgBjIeZsPsi7",
+  "name": "Ambassador",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "unit",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 1,
+      "wealth": 3,
+      "social": 2,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "social",
+    "unitFeatureBonus": 4,
+    "journalId": "",
+    "description": "",
+    "location": "",
+    "obstacleLevel": 1,
+    "level": 1,
+    "unitType": "diplomat",
+    "skipChecks": false,
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "subtype": ""
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "14.371",
+    "systemId": "dnd5e",
+    "systemVersion": "6.1.2",
+    "createdTime": 1798712046214,
+    "modifiedTime": 1798712046214,
+    "lastModifiedBy": null
+  },
+  "_id": "GUWwLTaieI3kYuO4",
+  "_key": "!items!GUWwLTaieI3kYuO4"
+}
