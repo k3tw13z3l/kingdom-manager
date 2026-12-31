@@ -681,7 +681,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ? (isPlayerCharacter ? `Lv ${level}` : `CR ${cr}`)
         : `Prof +${r.profBonus ?? 0}`;
       // The race found for the ruler (what a dropped warfare unit's ancestry is compared with); empty without a linked actor
-      const races     = linked ? actorRaces(linked) : [];
+      const races     = linked ? rulerRaces(r.name).races : [];
       const raceLabel = linked ? (races.length ? races.map(r => r.replace(/\b\p{L}/gu, c => c.toUpperCase())).join(" / ") : "no race found") : "";
       return { ...r, actorImg: linked?.img ?? "icons/svg/mystery-man.svg", profStats, raceLabel,
         hasMil: profStats.includes("military"), hasWea: profStats.includes("wealth"),
@@ -1927,13 +1927,32 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 // ── Module-level helpers ───────────────────────────────────────────────────────
 
 /**
- * The race names of an actor, lowercase: its race/species item (player characters), or what an NPC has instead —
- * the creature subtype ("human") or custom type. Raw ids and the generic creature type ("humanoid") are left out.
+ * The creature types (dnd5e `details.type.value`) that are also ancestries of the army module, under that ancestry's
+ * name: an undead lord, an archfey or a giant is that ancestry. A generic "humanoid" says nothing about the race, and
+ * types the army module has no ancestry for (beast, dragon, …) are left out.
+ */
+const TYPE_ANCESTRY = { undead: "undead", fey: "fey", giant: "giant", construct: "construct", fiend: "fiend", plant: "plant", monstrosity: "monstrous" };
+
+/**
+ * The race names of an actor, lowercase: its race/species item (player characters, and NPCs with a species), or what an
+ * NPC has instead — the creature subtype ("human"), the custom type, or a creature type that is an ancestry ("undead").
+ * Raw ids and the generic creature type ("humanoid") are left out.
  */
 export function actorRaces(actor) {
   const d = actor?.system?.details ?? {};
-  const names = [d.race?.name, actor?.items?.find(i => i.type === "race")?.name, d.type?.subtype, d.type?.custom];
+  const type = typeof d.type?.value === "string" ? TYPE_ANCESTRY[d.type.value.trim().toLowerCase()] : "";
+  const names = [d.race?.name, actor?.items?.find(i => i.type === "race")?.name, d.type?.subtype, d.type?.custom, type];
   return [...new Set(names.filter(n => typeof n === "string").map(n => n.trim().toLowerCase()).filter(Boolean))];
+}
+
+/**
+ * The races of the actors a ruler is: rulers are found by name, and a world can hold several actors with the same
+ * name (an NPC and its copy, a character and an NPC), so every one counts. The ruler card and the ancestry match
+ * both use this, so what the card shows is what the match compared.
+ */
+export function rulerRaces(name) {
+  const named = game.actors?.filter(a => a.name === name) ?? [];
+  return { found: named.length > 0, races: [...new Set(named.flatMap(actorRaces))] };
 }
 
 /**
@@ -1944,10 +1963,9 @@ export function rulerAncestryMatch(rulers, ancestry) {
   const report = [];
   let raceMatch = false;
   for (const ruler of rulers) {
-    const linked = game.actors?.find(a => a.name === ruler.name);
-    const races  = linked ? actorRaces(linked) : [];
+    const { found, races } = rulerRaces(ruler.name);
     if (races.some(r => r.includes(ancestry) || ancestry.includes(r))) raceMatch = true;
-    report.push(`${ruler.name} (${linked ? (races.length ? races.join(" / ") : "no race found") : "no actor with this name"})`);
+    report.push(`${ruler.name} (${found ? (races.length ? races.join(" / ") : "no race found") : "no actor with this name"})`);
   }
   return { raceMatch, report };
 }

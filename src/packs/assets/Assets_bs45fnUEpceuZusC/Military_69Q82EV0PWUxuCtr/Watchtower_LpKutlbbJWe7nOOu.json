@@ -42,7 +42,7 @@
     "unitFeatureStat": "",
     "unitFeatureBonus": 0,
     "journalId": "",
-    "description": "If it is garrisoned: It acts as a fortification in Warfare. No troops can travel unnoticed through the province.",
+    "description": "If it is garrisoned: It acts as a fortification in Warfare. No troops can travel unnoticed through the province. The Tower also has the facility to garrison one Army Unit, negating its upkeep.",
     "location": "",
     "upgradeTargetId": "Acv3Bp9SbBofYLYH",
     "obstacleLevel": 1,
