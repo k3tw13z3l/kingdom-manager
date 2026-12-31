@@ -1,7 +1,7 @@
 // scripts/sheets/AssetSheet.js
 
 import { findJournal, findUpgradeTemplate } from "../helpers.js";
-import { TERRAIN_TYPES, ASSET_TYPES, SECRECY_LEVELS, MEBHAIGL_MAX_LEVEL, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL, defaultSecrecy } from "../models/AssetItem.js";
+import { TERRAIN_TYPES, ASSET_TYPES, SECRECY_LEVELS, MEBHAIGL_MAX_LEVEL, OBSTACLE_STATS, OBSTACLE_TYPES, UNIT_RESOLVES, INTRIGUE_BONUS_TYPES, STATS, EXP_LEVEL, defaultSecrecy, canGarrison } from "../models/AssetItem.js";
 
 const { ItemSheetV2 }               = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -36,6 +36,8 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       const typeChanged  = next.assetType !== cur.assetType || (next.assetType === "unit" && (next.unitType ?? "army") !== (cur.unitType ?? "army"));
       const labelChanged = data.system.secrecy !== undefined && data.system.secrecy !== cur.secrecy;
       if (typeChanged && !labelChanged && cur.secrecy === defaultSecrecy(cur)) data.system.secrecy = defaultSecrecy(next);
+      // A unit that can no longer be garrisoned leaves the building it was housed in
+      if (typeChanged && cur.garrisonAssetId && !canGarrison({ assetType: next.assetType, unitType: next.unitType })) data.system.garrisonAssetId = "";
     }
 
     // A Mebhaighl source never exceeds the magic its province has left

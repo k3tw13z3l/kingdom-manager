@@ -1,0 +1,80 @@
+{
+  "folder": "z4x2jgBjIeZsPsi7",
+  "name": "Lord Chancellor",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "img": "systems/dnd5e/icons/svg/documents/item.svg",
+  "system": {
+    "assetType": "unit",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 1,
+      "wealth": 2,
+      "social": 3,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "obstacleLog": [],
+    "unitFeatureStat": "social",
+    "unitFeatureBonus": 4,
+    "journalId": "",
+    "description": "Keeper of the ruler's seal and head of the realm's courts and chancery, second only to the throne in matters of law.\nTheir writ runs through every province: nobles accept their judgements and commoners trust them.\nCorruption does not survive in the open where the Lord Chancellor presides, and rarely in the dark.\nRules: adds +4 to its roll against Corruption (Social) obstacles, one attempt per domain turn; can also Organise a crime spree, causing Corruption in a rival province.",
+    "location": "",
+    "obstacleLevel": 1,
+    "level": 1,
+    "unitType": "magistrate",
+    "skipChecks": false,
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "setback": 0,
+    "resolveTurn": 0,
+    "subtype": ""
+  },
+  "effects": [],
+  "sort": 100000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "14.371",
+    "systemId": "dnd5e",
+    "systemVersion": "6.1.2",
+    "createdTime": 1798714920542,
+    "modifiedTime": 1798714920542,
+    "lastModifiedBy": null
+  },
+  "_id": "fiHkCondhQcLj5Xy",
+  "_key": "!items!fiHkCondhQcLj5Xy"
+}

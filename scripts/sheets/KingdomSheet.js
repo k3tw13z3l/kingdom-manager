@@ -1,6 +1,6 @@
 // scripts/sheets/KingdomSheet.js
 
-import { STATS, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo } from "../models/AssetItem.js";
+import { STATS, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, unitResolvesTypes, unitFeatureInfo, canGarrison } from "../models/AssetItem.js";
 import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, OBSTACLE_STAT_LABEL, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE, findJournal, findUpgradeTemplate, loadUpgradeTemplate } from "../helpers.js";
 
@@ -266,9 +266,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       for (const el of win.querySelectorAll(".km-garrison-drag-over")) el.classList.remove("km-garrison-drag-over");
     });
 
-    const isEligibleForGarrison = (item) =>
-      item?.system.assetType === "unit" &&
-      (item?.system.unitType === "army" || item?.system.unitType === "garrison");
+    const isEligibleForGarrison = (item) => canGarrison(item?.system);
 
     on("dragover", (ev) => {
       if (!this.element?.contains(ev.target)) return;
@@ -1581,6 +1579,10 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   async _km_assignGarrison(unit, assetId) {
     const asset = this.document.items.get(assetId);
     if (!asset || !(asset.system.unitSlots > 0)) return;
+    if (!canGarrison(unit.system)) {
+      ui.notifications.warn(`${unit.name} is a ${unit.system.unitType} unit: only garrison and army units can be garrisoned.`);
+      return;
+    }
     if (unit.system.garrisonAssetId === assetId) return;
     if (!this._sameProvince(unit, asset)) {
       ui.notifications.warn(`${unit.name} is not in the same province as ${asset.name}.`);
@@ -1590,7 +1592,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const slots = asset.system.unitSlots;
     const currently = this.document.items.filter(i =>
       i.type === "kingdom-manager.asset" &&
-      i.system.assetType === "unit" &&
+      canGarrison(i.system) &&
       i.system.buildState?.active &&
       i.system.garrisonAssetId === assetId &&
       i.id !== unit.id

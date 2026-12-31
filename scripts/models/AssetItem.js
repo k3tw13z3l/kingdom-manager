@@ -70,6 +70,10 @@ export const UNIT_RESOLVES = {
   merchant: "poverty", prophet: "despair", magistrate: "corruption", sage: "ignorance",
 };
 
+/** The unit types that can be garrisoned, housed in a building's unit slots (and so pay no upkeep). Agents never can. */
+export const GARRISON_UNIT_TYPES = ["army", "garrison"];
+export const canGarrison = (system) => system?.assetType === "unit" && GARRISON_UNIT_TYPES.includes(system.unitType ?? "army");
+
 /** Unit types with an intrigue bonus (not tied to a kingdom stat). */
 export const INTRIGUE_BONUS_TYPES = ["spy", "diplomat", "merchant"];
 

@@ -16,9 +16,9 @@
     "terrainType": "plains",
     "stats": {
       "military": null,
-      "wealth": 3,
+      "wealth": 2,
       "social": 1,
-      "magic": 1
+      "magic": 2
     },
     "upkeep": {
       "military": 0,

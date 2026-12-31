@@ -1,6 +1,6 @@
 // scripts/models/KingdomActor.js
 
-import { STATS, MEBHAIGL_MAX_LEVEL } from "./AssetItem.js";
+import { STATS, MEBHAIGL_MAX_LEVEL, canGarrison } from "./AssetItem.js";
 
 function zeroStats() {
   return { military: 0, wealth: 0, social: 0, magic: 0 };
@@ -132,6 +132,7 @@ export class KingdomActorData extends foundry.abstract.TypeDataModel {
       if (item.type !== "kingdom-manager.asset") continue;
       const d = item.system;
       if (d.assetType !== "unit" || !d.buildState?.active || !d.garrisonAssetId) continue;
+      if (!canGarrison(d)) continue;   // only garrison and army units can be housed; a stored link on any other unit is ignored
       const garrison = garrisonAssetMap.get(d.garrisonAssetId);
       if (!garrison) continue;
       const used = garrisonUsed.get(d.garrisonAssetId) ?? 0;
