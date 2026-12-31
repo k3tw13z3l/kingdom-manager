@@ -61,6 +61,13 @@
     <input type="checkbox" name="system.mercenary" {{#if system.mercenary}}checked{{/if}} />
     <span class="km-stat-hint">+1 Social upkeep</span>
   </div>
+  {{#if system.warfareActorId}}
+  <div class="km-form-row">
+    <label><i class="fas fa-people-arrows" aria-hidden="true"></i> Ruler's ancestry</label>
+    <input type="checkbox" name="system.raceMatch" {{#if system.raceMatch}}checked{{/if}} />
+    <span class="km-stat-hint">A ruler shares this unit's ancestry: −2 Social upkeep. Worked out when the unit was dropped; correct it here</span>
+  </div>
+  {{/if}}
   <div class="km-form-row">
     <label>Level</label>
     <input type="number" name="system.level" value="{{system.level}}" min="0" max="4" class="km-input-sm" />

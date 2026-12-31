@@ -63,26 +63,35 @@ export class AssetSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       }
     }
 
-    // The whole form is submitted on every change, so experience and mercenary are always in `data`: only react to a
-    // real change of either, otherwise every edit would overwrite a hand-edited Social, Wealth or Level.
+    // The whole form is submitted on every change, so experience, mercenary and the ancestry match are always in `data`:
+    // only react to a real change of one of them, otherwise every edit would overwrite a hand-edited Social, Wealth or Level.
+    // A real change moves the upkeep by what it costs, from the value on the sheet, so a hand edit survives it:
+    // experience sets Wealth (tier + the experience bonus), mercenary adds or removes 1 Social, and sharing a ruler's
+    // ancestry removes 2 Social (and 2 off the Social muster check while the unit is not mustered), none adds them back.
     const sys = this.item.system;
     if (data.system !== undefined && sys.assetType === "unit") {
-      const changingExp  = data.system.experience !== undefined && data.system.experience !== sys.experience;
-      const changingMerc = data.system.mercenary  !== undefined && !!data.system.mercenary !== !!sys.mercenary;
+      const changingExp   = data.system.experience !== undefined && data.system.experience !== sys.experience;
+      const changingMerc  = data.system.mercenary  !== undefined && !!data.system.mercenary !== !!sys.mercenary;
+      const changingMatch = data.system.raceMatch  !== undefined && !!data.system.raceMatch !== !!sys.raceMatch;
       // An army unit's level follows its experience
       if (changingExp && (sys.unitType ?? "army") === "army") data.system.level = EXP_LEVEL[data.system.experience] ?? 1;
-      // A unit dropped from a warfare actor also recomputes its Wealth and Social upkeep (Social from the stored ancestry match)
-      if ((changingExp || changingMerc) && sys.warfareActorId) {
-        const tier       = sys.tier ?? 1;
-        const experience = data.system.experience ?? sys.experience ?? "regular";
-        const mercenary  = data.system.mercenary  ?? sys.mercenary  ?? false;
-        const raceMatch  = sys.raceMatch ?? false;
-        const EXP_WEALTH = { levy: 0, regular: 0, veteran: 1, elite: 2, superElite: 3 };
-        const baseSocial = raceMatch ? 0 : 2;
-        const socialCost = baseSocial + (mercenary ? 1 : 0);
+      if ((changingExp || changingMerc || changingMatch) && sys.warfareActorId) {
+        const shownSocial = data.system.stats ? data.system.stats.social : sys.stats?.social;   // what the form shows now
         data.system.stats = data.system.stats ?? {};
-        data.system.stats.wealth = tier + (EXP_WEALTH[experience] ?? 0);
-        data.system.stats.social = socialCost > 0 ? socialCost : null;
+        if (changingExp) {
+          const EXP_WEALTH = { levy: 0, regular: 0, veteran: 1, elite: 2, superElite: 3 };
+          data.system.stats.wealth = (sys.tier ?? 1) + (EXP_WEALTH[data.system.experience] ?? 0);
+        }
+        const matchDelta = changingMatch ? (data.system.raceMatch ? -2 : 2) : 0;
+        const socialDelta = (changingMerc ? (data.system.mercenary ? 1 : -1) : 0) + matchDelta;
+        if (socialDelta) {
+          const social = Math.max(0, (shownSocial ?? 0) + socialDelta);
+          data.system.stats.social = social > 0 ? social : null;
+        }
+        // The Social muster check carries the same 2 (see _onDropWarfareUnit); a check already passed stays as rolled
+        if (matchDelta && !sys.buildState?.active)
+          data.system.buildState = { checks: foundry.utils.deepClone(sys.buildState?.checks ?? []).map(c =>
+            c.stat === "social" && !c.passed ? { ...c, dc: Math.max(1, c.dc + matchDelta) } : c) };
       }
     }
 

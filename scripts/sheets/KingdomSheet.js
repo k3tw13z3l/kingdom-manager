@@ -859,8 +859,9 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     // Check whether any ruler's race matches the unit's ancestry (case-insensitive substring)
     const { raceMatch, report } = rulerAncestryMatch(this.document.system.rulers ?? [], ancestry);
-    if (!raceMatch && report.length)
-      ui.notifications.info(`${actor.name}: no ruler matches its ancestry "${ancestry}", so it costs 2 Social upkeep. Rulers: ${report.join("; ")}.`);
+    console.log("Kingdom Manager | ancestry match", { unit: actor.name, ancestry, raceMatch, rulers: report });
+    if (!raceMatch)
+      ui.notifications.info(`${actor.name}: no ruler matches its ancestry "${ancestry}", so it costs 2 Social upkeep. ${report.length ? `Rulers: ${report.join("; ")}.` : "This kingdom has no rulers."} If a ruler does share it, tick "Ruler's ancestry" on the unit's sheet.`, { permanent: true });
 
     // Muster DCs
     const militaryDC = 10 + 2 * tier;
