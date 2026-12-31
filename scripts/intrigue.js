@@ -449,6 +449,68 @@ export async function revealIntel({ sourceId, opId, mode, userId = null }) {
   return { added, updated };
 }
 
+/** The kind id (see KIND_DEFS) a hand-revealed item is stored under: the ids the random pick uses, so it reads the same. */
+function itemKind(d) {
+  if (d.assetType === "asset") return "physical-assets";
+  if (d.assetType === "resource") return "resource-assets";
+  if (d.assetType === "mebhaigl") return "mebhaighl-sources";
+  if (d.assetType === "unit") return FIGHTING_UNITS.includes(d.unitType) ? "army-units" : "agents";
+  return "";
+}
+
+/**
+ * What the GM can reveal to `source` about `target` by hand (a secret found while adventuring, no operation): the items
+ * it does not know yet. Built buildings and Mebhaighl sources, mustered units and resources; provinces, traits and
+ * obstacles are no secrets. Any secrecy label qualifies, since no list is being drawn. Sorted by province (items outside
+ * a province first), then name.
+ */
+export function revealableItems(source, target) {
+  const known = new Set((source.system.intrigue?.secrets ?? []).filter(x => x.targetActor === target.id && x.itemId).map(x => x.itemId));
+  const out = [];
+  for (const i of target.items) {
+    const d = i.system, kind = itemKind(d);
+    if (!kind || known.has(i.id)) continue;
+    if (d.assetType !== "resource" && !d.buildState?.active) continue;
+    if (d.assetType === "mebhaigl" && !(d.level > 0)) continue;             // level 0 is no source
+    const prov = target.items.get(d.provinceId);
+    out.push({ id: i.id, name: i.name, kind, secrecy: d.secrecy ?? "", province: prov?.system.assetType === "province" ? prov.name : "",
+      summary: snapshotSummary(snapshotItem(i, target)) });
+  }
+  return out.sort((a, b) => a.province.localeCompare(b.province) || a.name.localeCompare(b.name));
+}
+
+/**
+ * GM only: reveal the chosen items of `target` to `source` without an espionage operation. Each becomes an ordinary
+ * discovered secret (a frozen snapshot, shown under Discovered secrets, usable as a target for later operations) and a
+ * line in the source's turn log. Only items `revealableItems` offers are taken, so an id that is already known, not
+ * built or not the target's is ignored.
+ */
+export async function revealSecrets({ sourceId, targetId, itemIds = [], userId = null }) {
+  const source = game.actors.get(sourceId), target = game.actors.get(targetId);
+  const user = userId ? game.users.get(userId) : game.user;
+  if (!user?.isGM || !source || !target || source.id === target.id) return { added: 0 };
+  const wanted = new Set(itemIds);
+  const chosen = revealableItems(source, target).filter(c => wanted.has(c.id));
+  if (!chosen.length) {
+    ui.notifications.info(`Nothing new to reveal of ${target.name}.`);
+    return { added: 0 };
+  }
+  const tt = source.system.turn, when = tt.label || `T${tt.number}`;
+  const tag = `[T${tt.number}${tt.label ? `|${tt.label}` : ""}]`;
+  const secrets = foundry.utils.deepClone(source.system.intrigue.secrets ?? []);
+  const lines = [];
+  for (const c of chosen) {
+    const item = target.items.get(c.id);
+    const secret = { id: foundry.utils.randomID(), targetActor: target.id, targetProvince: item.system.provinceId ?? "", kind: c.kind, text: "", agent: "",
+      itemId: item.id, name: item.name, snapshot: snapshotItem(item, target), treasury: 0, tier: "", learnedAt: tt.number, turn: when };
+    secrets.push(secret);
+    lines.push(`${tag} Secret revealed in ${target.name}: ${secretLine(secret)}`);
+  }
+  await source.update({ "system.intrigue.secrets": secrets, "system.turn.log": [...(tt.log ?? []), ...lines] });
+  ui.notifications.info(`Revealed ${chosen.length} secret${chosen.length > 1 ? "s" : ""} of ${target.name} to ${source.name}.`);
+  return { added: chosen.length };
+}
+
 /** What the GM may want to look at while writing a secret of this kind. */
 function writeHints(kind, target) {
   if (kind === "allies") {

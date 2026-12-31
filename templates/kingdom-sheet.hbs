@@ -488,6 +488,7 @@
         <div class="km-card-header">
           <div class="km-card-label"><i class="fas fa-user-secret" aria-hidden="true"></i> Intrigue</div>
           {{#if canIntrigue}}<span>
+            {{#if isGM}}<button type="button" data-action="revealSecrets" class="km-btn-xs" title="Reveal what another domain holds to this kingdom, without an operation (a secret found while adventuring)"><i class="fas fa-eye" aria-hidden="true"></i> Reveal</button>{{/if}}
             <button type="button" data-action="addRelation" class="km-btn-xs" title="Add relation"><i class="fas fa-handshake" aria-hidden="true"></i> Relation</button>
             <button type="button" data-action="addIntrigueOp" class="km-btn-xs" title="Add operation"><i class="fas fa-plus" aria-hidden="true"></i> Operation</button>
           </span>{{/if}}

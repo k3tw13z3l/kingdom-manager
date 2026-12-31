@@ -148,6 +148,8 @@ Items you already know are not offered again, so another attempt can only turn u
 
 Trade secrets also pay the spying kingdom: the amount is rolled when the secret is revealed, added to its treasury and shown in the turn log. The text is optional for them, and an empty text still pays. A minor or major secret found by a higher operation is marked as such in the list, the log and the dialog. Everything you have found is kept in the card's list of discovered secrets, and a kingdom that is only visible to you in its public view shows what your own kingdoms have discovered about it.
 
+**Revealing a secret by hand.** A secret can also be found without an operation, for instance by the party while adventuring. The GM has a **Reveal** button on the Intrigue card: pick the domain and tick what this kingdom learns. The list holds everything of that domain the kingdom does not know yet (built buildings and Mebhaighl sources, mustered units, resources), grouped by province, each with its Secrecy label; a province's box ticks all of its rows. The items join the discovered secrets as they are now, exactly like secrets found by an operation (and can be targeted by later operations), and each gets a line in the kingdom's turn log. Nothing is rolled or spent, and the Secrecy label does not limit the choice.
+
 ## Player Permissions
 
 Players with Owner permission on a linked ruler actor can open the kingdom sheet (requires at least Observer permission on the kingdom actor) and roll checks for their ruler. They cannot edit assets, delete items, adjust treasury or atrocity, or use GM-only manual check toggles. All player rolls are proxied through the GM client via socket.

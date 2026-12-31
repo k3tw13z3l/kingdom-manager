@@ -1,7 +1,7 @@
 // scripts/sheets/KingdomSheet.js
 
 import { STATS, STAT_LABELS, STAT_SHORT, zeroStats, ASSET_TYPES, MEBHAIGL_MAX_LEVEL, EXP_LEVEL, OBSTACLE_TYPES, INTRIGUE_BONUS_TYPES, unitResolvesTypes, unitFeatureInfo, canGarrison } from "../models/AssetItem.js";
-import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, obstacleDomain, inDomain, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents } from "../intrigue.js";
+import { INTRIGUE_CATEGORIES, INTRIGUE_ACTIONS, INTRIGUE_OUTCOMES, RELATION_LEVELS, intrigueAction, SECRET_KINDS, buildSecretGroups, discoveredTargets, obstacleDomain, inDomain, revealIntel, createObstacle, agentMishap, OBSTACLE_EFFECTS, obstacleVariants, knownBuildings, computeIntrigueDC, intrigueTargets, kingdomProvinces, eligibleAgents, revealableItems, revealSecrets } from "../intrigue.js";
 import { currentCalendarLabel, turnTag, parseLogEntry, LOG_PAGE_SIZE, findJournal, findUpgradeTemplate, loadUpgradeTemplate } from "../helpers.js";
 
 const { ActorSheetV2 }                        = foundry.applications.sheets;
@@ -29,6 +29,7 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       rollIntrigue:     KingdomSheet._km_rollIntrigue,
       removeIntrigueOp: KingdomSheet._km_removeIntrigueOp,
       recordSecret:     KingdomSheet._km_recordSecret,
+      revealSecrets:    KingdomSheet._km_revealSecrets,
       removeSecret:     KingdomSheet._km_removeSecret,
       addRelation:      KingdomSheet._km_addRelation,
       shiftRelation:    KingdomSheet._km_shiftRelation,
@@ -1310,6 +1311,60 @@ export class KingdomSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async _km_recordSecret(event, target) {
     const op = (this.document.system.intrigue?.ops ?? []).find(o => o.id === target.dataset.opId);
     return OBSTACLE_EFFECTS[op?.action] ? this._causeObstacle(op.id) : this._recordSecret(target.dataset.opId);
+  }
+
+  /**
+   * GM only: reveal items of another kingdom to this one without an espionage operation (a secret found while adventuring).
+   * The dialog lists, per domain, what this kingdom does not know yet, grouped by province; the GM ticks what it learns.
+   */
+  static async _km_revealSecrets() {
+    if (!game.user.isGM) return;
+    const lists = game.actors.filter(a => a.type === "kingdom-manager.kingdom" && a.id !== this.document.id)
+      .sort((a, b) => a.name.localeCompare(b.name)).map(k => ({ k, items: revealableItems(this.document, k) }));
+    if (!lists.length) return ui.notifications.warn("There is no other kingdom to reveal secrets of.");
+    const first = (lists.find(l => l.items.length) ?? lists[0]).k.id;     // open on a domain that has something to pick
+    const rowsOf = ({ k, items }) => {
+      if (!items.length) return `<p class="hint" style="font-size:11px;">${esc(k.name)} has nothing left to reveal: every building, unit, resource and source it has is known already.</p>`;
+      const groups = new Map();
+      for (const i of items) (groups.get(i.province) ?? groups.set(i.province, []).get(i.province)).push(i);
+      return [...groups].map(([province, rows]) => `<div class="km-reveal-group" style="margin:6px 0;">
+        <label><input type="checkbox" data-all /> <strong>${esc(province || "Not in a province")}</strong></label>
+        ${rows.map(r => `<label style="display:flex;gap:6px;align-items:baseline;margin-left:18px;">
+          <input type="checkbox" name="item" value="${r.id}" />
+          <span>${esc(r.name)} <span class="hint" style="font-size:11px;">${esc(r.summary)}${r.secrecy ? ` · ${esc(r.secrecy)}` : ""}</span></span></label>`).join("")}</div>`).join("");
+    };
+    const result = await DialogV2.prompt({
+      window: { title: `Reveal secrets to ${this.document.name}` },
+      position: { width: 520 },
+      content: `<div class="form-group"><label>Domain</label>
+          <select name="domain">${lists.map(({ k, items }) => `<option value="${k.id}"${k.id === first ? " selected" : ""}>${esc(k.name)} (${items.length} unknown)</option>`).join("")}</select></div>
+        <p class="hint" style="margin:2px 0 6px;font-size:11px;">What ${esc(this.document.name)} learns of it. It joins the discovered secrets as found now; nothing is rolled or spent. <span id="km-reveal-count"></span></p>
+        ${lists.map(l => `<div class="km-reveal-list" data-domain="${l.k.id}" style="max-height:45vh;overflow:auto;" hidden>${rowsOf(l)}</div>`).join("")}`,
+      render: (ev, dialog) => {
+        const el = dialog.element ?? ev.target?.element;
+        const sel = el.querySelector("select[name=domain]"), okBtn = el.querySelector("button[data-action=ok]");
+        const current = () => [...el.querySelectorAll(".km-reveal-list")].find(l => l.dataset.domain === sel.value);
+        const sync = () => {
+          for (const l of el.querySelectorAll(".km-reveal-list")) l.hidden = l !== current();
+          const n = current()?.querySelectorAll("input[name=item]:checked").length ?? 0;
+          el.querySelector("#km-reveal-count").textContent = n ? `${n} selected.` : "";
+          if (okBtn) okBtn.disabled = !n;
+        };
+        el.addEventListener("change", e => {
+          if (e.target.matches("input[data-all]")) e.target.closest(".km-reveal-group").querySelectorAll("input[name=item]").forEach(c => { c.checked = e.target.checked; });
+          sync();
+        });
+        sync();
+      },
+      ok: { label: "Reveal", callback: (e, btn) => {
+        const targetId = btn.form.elements.domain.value;
+        const list = [...btn.form.querySelectorAll(".km-reveal-list")].find(l => l.dataset.domain === targetId);
+        return { targetId, itemIds: [...list.querySelectorAll("input[name=item]:checked")].map(c => c.value) };
+      } },
+      rejectClose: false,
+    });
+    if (!result?.itemIds?.length) return;
+    await revealSecrets({ sourceId: this.document.id, targetId: result.targetId, itemIds: result.itemIds });
   }
 
   static async _km_removeSecret(event, target) {
