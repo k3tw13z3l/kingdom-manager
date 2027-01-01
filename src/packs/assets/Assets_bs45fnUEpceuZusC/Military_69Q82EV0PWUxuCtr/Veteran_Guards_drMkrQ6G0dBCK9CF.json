@@ -1,0 +1,81 @@
+{
+  "folder": "69Q82EV0PWUxuCtr",
+  "name": "Veteran Guards",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "drMkrQ6G0dBCK9CF",
+  "img": "systems/dnd5e/icons/svg/actors/group.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 4,
+      "wealth": 0,
+      "social": 0,
+      "magic": null
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 2,
+      "social": 0,
+      "magic": 0
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "domainWide": false,
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "The locals have been trained to fall out for battle in case of a raid or invasion. If the location is attacked, the defenders gain 3 regular army units (archers or infantry) automatically to use in its defence. These units do not exist outside the battle, and any damage or loss is recovered at the start of the next domain turn.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "minor",
+    "obstacleType": "",
+    "unitType": "army",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 3,
+    "skipChecks": false,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 600000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1798844041877,
+    "modifiedTime": 1798844041877,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!drMkrQ6G0dBCK9CF"
+}

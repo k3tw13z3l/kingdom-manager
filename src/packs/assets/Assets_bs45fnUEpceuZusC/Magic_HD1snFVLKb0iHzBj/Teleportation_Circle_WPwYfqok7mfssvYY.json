@@ -45,7 +45,7 @@
     "description": "A permanent Teleportation Circle is available in the location. Providing easy travel back to it, for those that know the sequence of Sigils.",
     "location": "",
     "obstacleLevel": 1,
-    "secrecy": "minor",
+    "secrecy": "major",
     "obstacleType": "",
     "unitType": "army",
     "setback": 0,

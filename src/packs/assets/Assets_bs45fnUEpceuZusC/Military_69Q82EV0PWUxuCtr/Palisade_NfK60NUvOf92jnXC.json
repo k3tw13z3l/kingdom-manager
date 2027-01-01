@@ -52,7 +52,7 @@
     "resolveTurn": 0,
     "level": 1,
     "skipChecks": false,
-    "subtype": "",
+    "subtype": "Fortification",
     "upgradeTargetId": "",
     "garrisonAssetId": "",
     "warfareActorId": "",

@@ -54,7 +54,7 @@
     "setback": 0,
     "resolveTurn": 0,
     "level": 1,
-    "subtype": "",
+    "subtype": "Fortification",
     "mercenary": false,
     "tier": 1,
     "experience": "regular",

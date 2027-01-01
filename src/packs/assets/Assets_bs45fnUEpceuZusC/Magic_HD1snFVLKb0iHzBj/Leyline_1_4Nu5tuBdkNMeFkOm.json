@@ -1,0 +1,81 @@
+{
+  "folder": "HD1snFVLKb0iHzBj",
+  "name": "Leyline 1",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "4Nu5tuBdkNMeFkOm",
+  "img": "systems/dnd5e/icons/svg/facilities/empower.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": null,
+      "wealth": 0,
+      "social": 0,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 1,
+      "social": 0,
+      "magic": 1
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "domainWide": false,
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "A ley line carries the power of a Mebhaighl source across the land. Its power is one lower than that of the source for every province it runs away from the source. The Magic upkeep depends on the length of the ley line; this one is 1 province long.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "vital",
+    "obstacleType": "",
+    "unitType": "army",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "skipChecks": false,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 200000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1798842748359,
+    "modifiedTime": 1798842748359,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!4Nu5tuBdkNMeFkOm"
+}
