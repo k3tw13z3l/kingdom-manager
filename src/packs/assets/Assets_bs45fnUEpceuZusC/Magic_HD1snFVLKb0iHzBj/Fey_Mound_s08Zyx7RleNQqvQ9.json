@@ -1,0 +1,81 @@
+{
+  "folder": "HD1snFVLKb0iHzBj",
+  "name": "Fey Mound",
+  "type": "kingdom-manager.asset",
+  "flags": {
+    "dnd5e": {
+      "riders": {
+        "activity": []
+      }
+    }
+  },
+  "_id": "s08Zyx7RleNQqvQ9",
+  "img": "systems/dnd5e/icons/svg/facilities/empower.svg",
+  "system": {
+    "assetType": "asset",
+    "provinceId": "",
+    "terrainType": "plains",
+    "stats": {
+      "military": 1,
+      "wealth": 0,
+      "social": 1,
+      "magic": 0
+    },
+    "upkeep": {
+      "military": 0,
+      "wealth": 0,
+      "social": 0,
+      "magic": 1
+    },
+    "devCost": 0,
+    "unitSlots": 0,
+    "buildBaseDC": 12,
+    "buildState": {
+      "active": false,
+      "checks": []
+    },
+    "obstacleBaseDC": 14,
+    "obstacleStat": "social",
+    "blockedAssetId": "",
+    "domainWide": false,
+    "obstacleLog": [],
+    "unitFeatureStat": "",
+    "unitFeatureBonus": 0,
+    "journalId": "",
+    "description": "Fey mounds are hidden burial barrows of wild fey, often believed to contain treasures and magical soil. They are typically protected by illusionary magic and are considered sacred spaces that fey zealously guard, punishing those who disturb them. The fey can use them to travel via the fey wild, if not disturbed.",
+    "location": "",
+    "obstacleLevel": 1,
+    "secrecy": "vital",
+    "obstacleType": "",
+    "unitType": "army",
+    "setback": 0,
+    "resolveTurn": 0,
+    "level": 1,
+    "skipChecks": false,
+    "subtype": "",
+    "upgradeTargetId": "",
+    "garrisonAssetId": "",
+    "warfareActorId": "",
+    "mercenary": false,
+    "tier": 1,
+    "experience": "regular",
+    "raceMatch": false
+  },
+  "effects": [],
+  "sort": 300000,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.5",
+    "createdTime": 1798844955065,
+    "modifiedTime": 1798844955065,
+    "lastModifiedBy": null
+  },
+  "_key": "!items!s08Zyx7RleNQqvQ9"
+}
